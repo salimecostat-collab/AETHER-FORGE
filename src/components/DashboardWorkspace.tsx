@@ -88,23 +88,34 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <img
-                  src="/assets/aistudio/image_0e065b4d.png"
-                  alt="AETHER FORGE App Icon"
+                  src="/src/assets/images/aether_forge_logo_1797966328375.jpg"
+                  alt="AETHER FORGE Official Logo"
                   referrerPolicy="no-referrer"
-                  className="w-10 h-10 rounded-lg object-cover border border-[#2b3854]"
+                  className="w-11 h-11 rounded-lg object-cover border border-[#2b3854]"
                 />
                 <div className="text-[12px] text-[#8b98b2]">
-                  <span className="text-cyan-300 font-medium">AETHER FORGE 1.0</span>
+                  <span className="text-cyan-300 font-semibold">AETHER FORGE 1.0</span>
                   <span aria-hidden="true" className="mx-2 text-[#2b3854]">
                     ·
                   </span>
                   <span>{isAr ? 'بيئة التطوير المتكاملة بـ Rust' : 'Rust + wgpu + Aether Core'}</span>
+                  <span aria-hidden="true" className="mx-2 text-[#2b3854]">
+                    ·
+                  </span>
+                  <span className="text-[#cbd5e1] font-medium">Developed by Slimani Salim</span>
                 </div>
               </div>
 
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#eef2f8] text-balance">
-                {isAr ? 'اصنع العالم. شكّل المستقبل.' : 'Build the World. Shape the Future.'}
-              </h1>
+              <div className="space-y-1">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#eef2f8] text-balance">
+                  {isAr ? 'اصنع عوالم بلا حدود.' : 'Forge Worlds Beyond Limits.'}
+                </h1>
+                <p className="text-[12.5px] font-medium tracking-wide text-cyan-300/90">
+                  {isAr
+                    ? 'اصنع العالم. شكّل المستقبل — سرعة Rust الأصلية بقوة الذكاء الاصطناعي'
+                    : 'Build the World. Shape the Future. — Native Rust Speed Meets AI 3D Creation'}
+                </p>
+              </div>
 
               <p className="text-[14px] leading-relaxed text-[#94a3b8] max-w-2xl">
                 {isAr
@@ -138,14 +149,14 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative min-h-[210px] bg-[#090c14] overflow-hidden">
+          <div className="lg:col-span-5 relative min-h-[220px] bg-[#090c14] overflow-hidden">
             <img
-              src="/assets/aistudio/image_c32fb7b9.png"
-              alt="AETHER FORGE 1.0 Studio Overview"
+              src="/src/assets/images/aether_forge_banner_1797966330212.jpg"
+              alt="AETHER FORGE Hero Banner"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-center opacity-90"
+              className="w-full h-full object-cover object-center opacity-95"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0d111a] via-[#0d111a]/25 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0d111a] via-[#0d111a]/20 to-transparent" />
             <div className="absolute bottom-3 inset-x-4 flex items-center justify-between text-[11.5px] text-[#cbd5e1]">
               <span>{activeScene.name}</span>
               <span className="font-mono text-cyan-300 tabular-nums">
@@ -689,6 +700,26 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
             </section>
           </div>
         </div>
+
+        {/* Brand Footer & Creator Credit */}
+        <footer className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#1e273a] text-[12px] text-[#8b98b2]">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/src/assets/images/aether_forge_logo_1797966328375.jpg"
+              alt="AETHER FORGE"
+              referrerPolicy="no-referrer"
+              className="w-6 h-6 rounded object-cover border border-[#2b3854]"
+            />
+            <span className="font-semibold text-[#eef2f8]">AETHER FORGE</span>
+            <span className="text-[#475569]">·</span>
+            <span className="text-cyan-300/90">
+              {isAr ? 'اصنع العالم. شكّل المستقبل.' : 'Build the World. Shape the Future.'}
+            </span>
+          </div>
+          <div className="font-medium text-[#cbd5e1]">
+            Developed by <span className="text-cyan-300 font-semibold">Slimani Salim</span>
+          </div>
+        </footer>
       </div>
     </div>
   );

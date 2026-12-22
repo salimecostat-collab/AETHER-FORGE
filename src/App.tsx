@@ -983,15 +983,15 @@ export default function App() {
             className="flex items-center gap-2 font-display text-[13.5px] font-bold tracking-wider text-[#eef2f8] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <img
-              src="/assets/aistudio/image_0e065b4d.png"
+              src="/src/assets/images/aether_forge_logo_1797966328375.jpg"
               alt="AETHER FORGE"
               referrerPolicy="no-referrer"
               className="w-6 h-6 rounded object-cover border border-[#2b3854]"
             />
             <span>AETHER FORGE</span>
           </button>
-          <span className="hidden md:inline text-[11px] text-[#64748b] truncate max-w-[180px]">
-            {t.tabs[workspace]} · {sceneData.name}
+          <span className="hidden md:inline text-[11px] text-[#64748b] truncate max-w-[260px]">
+            {t.tabs[workspace]} · {sceneData.name} · Developed by Slimani Salim
           </span>
         </div>
 
