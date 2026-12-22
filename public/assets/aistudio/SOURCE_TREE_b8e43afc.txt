@@ -1,0 +1,21 @@
+aether-forge/
+├── Cargo.toml
+├── rust-toolchain.toml
+├── README.md
+├── LICENSE
+├── apps/
+│   └── aether-editor/
+│       ├── Cargo.toml
+│       └── src/main.rs
+├── crates/
+│   ├── af-foundation/
+│   │   ├── Cargo.toml
+│   │   └── src/lib.rs
+│   ├── af-scene/
+│   │   ├── Cargo.toml
+│   │   └── src/lib.rs
+│   └── af-bevy-bridge/
+│       ├── Cargo.toml
+│       └── src/lib.rs
+└── docs/
+    └── ROADMAP.md

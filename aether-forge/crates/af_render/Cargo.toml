@@ -1,0 +1,10 @@
+[package]
+name = "af_render"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+af_core = { path = "../af_core" }
+bytemuck.workspace = true
+glam.workspace = true
+serde.workspace = true

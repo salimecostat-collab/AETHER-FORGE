@@ -1,0 +1,21 @@
+{
+  "project_id": "2c8d3f6a-4f19-4c72-9d0a-1e8d62a4b001",
+  "name": "MyFirstWorld",
+  "schema_version": 1,
+  "created_at_utc": "2026-12-22T09:56:00Z",
+  "updated_at_utc": "2026-12-22T09:56:00Z",
+  "default_scene": "Scenes/Main.scene.json",
+  "asset_root": "Assets",
+  "settings_path": "Config/project_settings.json",
+  "engine_compatibility": {
+    "min_engine_version": "0.3.0",
+    "target_engine_version": "0.3.0",
+    "bevy_version": "0.20.1"
+  },
+  "settings": {
+    "target_fps": 60,
+    "default_grid_visible": true,
+    "cloud_ai_context_opt_in": false,
+    "autosave_backups_enabled": true
+  }
+}

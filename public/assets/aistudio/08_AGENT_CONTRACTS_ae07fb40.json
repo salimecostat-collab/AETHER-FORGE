@@ -1,0 +1,75 @@
+{
+  "schema_version": "0.8",
+  "agent_definition": {
+    "required": [
+      "id",
+      "name",
+      "role",
+      "description",
+      "version",
+      "allowed_tools",
+      "requested_capabilities",
+      "input_schema",
+      "output_schema",
+      "budget"
+    ],
+    "properties": {
+      "id": "stable namespaced identifier",
+      "name": "human-readable name",
+      "role": "director|game_designer|world_builder|level_designer|asset_3d|material|animation|audio|code|qa|optimizer|publisher",
+      "description": "bounded responsibility",
+      "version": "semantic version",
+      "allowed_tools": "array of registered tool IDs",
+      "requested_capabilities": "array of capability IDs; grants are separate",
+      "input_schema": "JSON Schema reference or embedded schema",
+      "output_schema": "JSON Schema reference or embedded schema",
+      "budget": {
+        "max_steps": "integer",
+        "max_tool_calls": "integer",
+        "max_duration_seconds": "integer",
+        "max_output_bytes": "integer",
+        "max_retries": "integer"
+      },
+      "provider_preference": "provider ID only; no secret",
+      "memory_policy": "none|run_only|project_read|project_read_write_approved",
+      "enabled": "boolean; imported agents default false"
+    }
+  },
+  "task": {
+    "required": [
+      "task_id",
+      "run_id",
+      "agent_id",
+      "kind",
+      "input",
+      "budget",
+      "approval_policy"
+    ],
+    "properties": {
+      "task_id": "stable unique task identifier",
+      "run_id": "orchestration run identifier",
+      "agent_id": "registered agent identifier",
+      "kind": "typed task kind",
+      "input": "schema-validated JSON payload",
+      "depends_on": "array of task IDs",
+      "budget": "bounded execution budget",
+      "approval_policy": "automatic|preview_required|human_approval_required"
+    }
+  },
+  "result": {
+    "required": [
+      "task_id",
+      "status",
+      "output",
+      "events"
+    ],
+    "properties": {
+      "task_id": "task identifier",
+      "status": "succeeded|failed|cancelled|needs_approval",
+      "output": "schema-validated result or structured proposal",
+      "events": "array of redacted trace events",
+      "warnings": "array of user-visible warnings",
+      "artifacts": "array of project-relative artifact references"
+    }
+  }
+}

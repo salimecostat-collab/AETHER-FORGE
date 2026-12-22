@@ -1,0 +1,38 @@
+{
+  "product": "AETHER FORGE",
+  "target_version": "1.0.0",
+  "license_model": "Open Core (Apache-2.0 core)",
+  "target_platforms": ["windows-x64", "linux-x64"],
+  "updated_utc": "2026-12-22T09:30:00Z",
+  "status_definitions": {
+    "Planned": "Designed in blueprint; implementation not started.",
+    "In Development": "Active foundation or prototype code exists.",
+    "Implemented": "Working code exists in the web studio or Rust workspace.",
+    "Tested": "Verified by automated or reproducible smoke checks in this environment.",
+    "Production Ready": "Cleared release gates on clean Windows & Linux machines."
+  },
+  "features": [
+    { "id": "foundation.workspace", "domain": "Foundation", "name": "Modular Rust Cargo Workspace", "milestone": "Phase 0", "status": "Implemented", "runtime": "Rust (local build)", "has_tests": true, "notes": "13 workspace crates including af_bevy_bridge, af_core, af_scene, af_ai, af_plugins, af_project_format, af_importer, af_editor." },
+    { "id": "foundation.bevy_bridge", "domain": "Foundation", "name": "AF Bevy Bridge Service Traits", "milestone": "Phase 0", "status": "Implemented", "runtime": "Rust crate", "has_tests": true, "notes": "Defines AetherSceneService, AetherAssetService, AetherRenderService, AetherPhysicsAdapter and stable UUID AetherEntityId decoupling." },
+    { "id": "foundation.project_format", "domain": "Foundation", "name": "Versioned .aether Format & Migration", "milestone": "Phase 0", "status": "Implemented", "runtime": "Web + Rust", "has_tests": true, "notes": "FNV-1a checksum and legacy scene.json migration implemented in af_project_format and web studio export/import." },
+    { "id": "engine.ecs", "domain": "AETHER ENGINE", "name": "Bevy ECS Primary Runtime", "milestone": "Phase 2", "status": "In Development", "runtime": "Bevy via af_bevy_bridge", "has_tests": false, "notes": "Architectural decision approved: use pinned modular bevy_ecs without maintaining a parallel custom ECS." },
+    { "id": "engine.render_webgl", "domain": "AETHER ENGINE", "name": "Real-time WebGL2 PBR Viewport", "milestone": "Phase 1", "status": "Tested", "runtime": "Web Studio", "has_tests": true, "notes": "Browser preview via Three.js PBR pipeline, 5 lighting presets, shadows, RoomEnvironment, OrbitControls, TransformControls, GLTF/OBJ import." },
+    { "id": "engine.render_bevy", "domain": "AETHER ENGINE", "name": "Bevy Rendering Foundation & Extensions", "milestone": "Phase 2", "status": "Planned", "runtime": "Bevy Render + PBR", "has_tests": false, "notes": "Single native rendering foundation (replaces separate competing raw wgpu renderer). Cargo unavailable in web container." },
+    { "id": "engine.physics", "domain": "AETHER ENGINE", "name": "Rapier3D Physics Adapter", "milestone": "Phase 2", "status": "In Development", "runtime": "af_bevy_bridge + Rapier", "has_tests": false, "notes": "AetherPhysicsAdapter trait defined; Play-mode gravity preview in web studio, Rapier3D binding planned for Phase 2." },
+    { "id": "engine.ray_tracing", "domain": "AETHER ENGINE", "name": "Hardware Ray Tracing / GI / DLSS", "milestone": "Post-1.0", "status": "Planned", "runtime": "Native GPU", "has_tests": false, "notes": "Explicitly excluded from 1.0 claims until hardware-backed implementation and testing exist." },
+    { "id": "editor.viewport_2d", "domain": "AETHER EDITOR", "name": "2D Top-Down Layout Viewport", "milestone": "Phase 1", "status": "Tested", "runtime": "Web Studio", "has_tests": false, "notes": "Interactive X/Z canvas synced with live scene hierarchy, grid snapping, pan/zoom, and Undo stack." },
+    { "id": "editor.dashboard", "domain": "AETHER EDITOR", "name": "Project Dashboard & Template Manager", "milestone": "Phase 1", "status": "Tested", "runtime": "Web Studio", "has_tests": false, "notes": "Recent projects, template creation, build history, project health, and .aether export/import." },
+    { "id": "editor.shaders", "domain": "AETHER EDITOR", "name": "Node Shader Graph (GLSL & WGSL)", "milestone": "Phase 3", "status": "Implemented", "runtime": "Web Studio", "has_tests": false, "notes": "Live preview sphere, node wiring, dynamic GLSL/WGSL compilation, and Apply to Selected Object." },
+    { "id": "editor.world_forge", "domain": "AETHER EDITOR", "name": "Procedural Terrain & Biomes", "milestone": "Phase 3", "status": "Implemented", "runtime": "Web + Rust", "has_tests": true, "notes": "FBM noise terrain, erosion passes, water, weather, and instanced pines." },
+    { "id": "editor.blueprints", "domain": "AETHER EDITOR", "name": "Visual Scripting Blueprints -> Rust", "milestone": "Phase 3", "status": "Implemented", "runtime": "Web Studio", "has_tests": false, "notes": "Node validation, step-by-step execution trace, and Rust snippet generation saved to workspace." },
+    { "id": "editor.audio", "domain": "AETHER EDITOR", "name": "Web Audio 4-Bus Mixer & Synth", "milestone": "Phase 3", "status": "Implemented", "runtime": "Web Studio", "has_tests": false, "notes": "Real Web Audio API synthesis, mute/gain buses, and live FFT spectrum canvas." },
+    { "id": "editor.i18n", "domain": "AETHER EDITOR", "name": "EN / FR / AR (RTL) Localization", "milestone": "Phase 1", "status": "Tested", "runtime": "Web Studio", "has_tests": false, "notes": "Live document dir switching with IBM Plex Sans Arabic typography." },
+    { "id": "ai.director", "domain": "AETHER INTELLIGENCE", "name": "AETHER CORE Director & Tool API", "milestone": "Phase 4", "status": "Tested", "runtime": "Express + Gemini + Rust", "has_tests": true, "notes": "Structured multi-step planning, permission scopes, human approval gate, rollback, and execution log." },
+    { "id": "ai.agents_22", "domain": "AETHER INTELLIGENCE", "name": "22 Specialist Agents & Custom JSON", "milestone": "Phase 4", "status": "Implemented", "runtime": "Web Studio + Express", "has_tests": false, "notes": "Includes retrieval context memory notes (explicitly distinct from foundation model fine-tuning)." },
+    { "id": "ai.local_ollama", "domain": "AETHER INTELLIGENCE", "name": "Local Ollama / llama.cpp Runtime", "milestone": "Phase 4", "status": "In Development", "runtime": "Rust crate", "has_tests": false, "notes": "Provider enum abstractions in af_ai; live local loopback connector planned for desktop builds." },
+    { "id": "ext.manifest_registry", "domain": "AETHER EXTENSIONS", "name": "WASM Manifest Center & Validator", "milestone": "Phase 5", "status": "Implemented", "runtime": "Web + Rust", "has_tests": true, "notes": "Validates reverse-DNS ID, runtime: 'wasm', semver, and capability permissions; saves real manifest.json." },
+    { "id": "ext.wasmtime_host", "domain": "AETHER EXTENSIONS", "name": "Wasmtime Sandboxed Execution Host", "milestone": "Phase 5", "status": "Planned", "runtime": "Native Rust", "has_tests": false, "notes": "Planned for Phase 5 native desktop build using Wasmtime WASI." },
+    { "id": "studio.qa_registry", "domain": "AETHER STUDIO", "name": "Diagnostics, Bug Tracker & Acceptance Checklist", "milestone": "Phase 6", "status": "Tested", "runtime": "Web Studio", "has_tests": false, "notes": "Automated live scene checks, localStorage bug tracker, 13 acceptance tests tracker, and JSON registry export." },
+    { "id": "studio.ci_cd", "domain": "AETHER STUDIO", "name": "GitHub Actions CI & OS Packaging Scripts", "milestone": "Phase 7", "status": "Implemented", "runtime": "CI / Scripts", "has_tests": false, "notes": "Workflow YAML and starter Windows/Linux scripts included; requires external runner execution for release sign-off." }
+  ]
+}

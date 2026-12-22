@@ -1,0 +1,30 @@
+{
+  "format": "aether-project",
+  "format_version": "1.0.0",
+  "engine_version": "1.0.0",
+  "metadata": {
+    "id": "proj_core_facility_sample",
+    "name": "Core Facility Sample",
+    "author": "Aether Forge Contributors",
+    "template": "sci_fi",
+    "created_utc": "2026-12-22T00:00:00Z",
+    "modified_utc": "2026-12-22T00:00:00Z"
+  },
+  "settings": {
+    "default_scene": "Scenes/Main.scene",
+    "lighting_preset": "reactor",
+    "target_platforms": ["windows", "linux"],
+    "offline_mode_enabled": true,
+    "ai_provider_mode": "hybrid"
+  },
+  "enabled_plugins": ["com.aether.procedural-worlds"],
+  "content_checksum": "sample-static-entry",
+  "active_scene": {
+    "version": "1.0.0",
+    "name": "Core Facility",
+    "lightingPreset": "reactor",
+    "showGrid": true,
+    "showAxes": true,
+    "objects": []
+  }
+}

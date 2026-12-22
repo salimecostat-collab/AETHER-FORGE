@@ -1,0 +1,6 @@
+{
+  "name": "AETHER FORGE",
+  "description": "Next-generation AI-native 3D game engine editor with real-time WebGL PBR viewport, node shader editor, procedural world generator, AI studio agents, and Rust Cargo workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

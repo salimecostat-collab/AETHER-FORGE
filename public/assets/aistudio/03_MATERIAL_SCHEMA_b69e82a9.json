@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "material_id": "uuid",
+  "name": "Aether Blue Alloy",
+  "workflow": "metallic_roughness",
+  "base_color_rgba": [
+    0.08,
+    0.35,
+    0.72,
+    1.0
+  ],
+  "metallic": 0.82,
+  "roughness": 0.28,
+  "emissive_rgb": [
+    0.0,
+    0.08,
+    0.2
+  ],
+  "textures": {
+    "base_color": null,
+    "normal": null,
+    "metallic_roughness": null,
+    "emissive": null
+  },
+  "validation": {
+    "color_components_range": [
+      0.0,
+      1.0
+    ],
+    "metallic_range": [
+      0.0,
+      1.0
+    ],
+    "roughness_range": [
+      0.0,
+      1.0
+    ]
+  }
+}

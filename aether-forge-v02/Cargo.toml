@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+members = [
+    "apps/aether-editor",
+    "crates/af-foundation",
+    "crates/af-project",
+    "crates/af-scene",
+    "crates/af-bevy-bridge",
+    "crates/af-plugin-host",
+]
+
+[workspace.package]
+version = "0.5.0-alpha.1"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.97.1"
+
+[workspace.dependencies]
+# Core Bevy 0.20.1 3D runtime with explicit glTF 2.0 + PNG/JPEG texture support.
+# Linux X11/Wayland backend features remain target-scoped in apps/aether-editor.
+bevy = { version = "0.20.1", default-features = false, features = ["3d", "gltf", "png", "jpeg"] }
+
+# Native immediate-mode editor UI bound to Bevy 0.20.x (re-exports egui ^0.36).
+bevy_egui = "0.43.2"
+
+# Serialization & structured errors (used across af-foundation, af-project, scene IO).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+# Stable entity, project, scene, and asset identifiers independent of Bevy Entity IDs.
+uuid = { version = "1", features = ["v4", "serde"] }
+
+# Pure-Rust SHA-256 content hashing for asset registry integrity verification (no C deps).
+sha2 = "0.10"
+
+# Strict SemVer 2.0.0 parsing and requirement matching for plugin compatibility (0.7A).
+semver = { version = "1.0", features = ["serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

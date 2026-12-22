@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "description": "Typed AETHER scene-agent command envelope; implement equivalent Rust enums and validation.",
+  "request": {
+    "request_id": "uuid",
+    "scene_id": "uuid",
+    "commands": [
+      {
+        "type": "create_primitive",
+        "temporary_id": "new_cube_1",
+        "name": "Central Cube",
+        "primitive": "cube",
+        "transform": {
+          "translation": [
+            0,
+            1,
+            0
+          ],
+          "rotation_euler_degrees": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "type": "set_transform",
+        "target": "entity-uuid",
+        "transform": {
+          "translation": [
+            2,
+            1,
+            0
+          ],
+          "rotation_euler_degrees": [
+            0,
+            45,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "type": "create_light",
+        "temporary_id": "key_light",
+        "name": "Key Light",
+        "light_type": "directional",
+        "intensity": 12000,
+        "color_rgb": [
+          1,
+          0.95,
+          0.85
+        ]
+      },
+      {
+        "type": "set_material_color",
+        "target": "entity-uuid",
+        "color_rgba": [
+          0.1,
+          0.7,
+          0.9,
+          1
+        ]
+      },
+      {
+        "type": "delete_entity",
+        "target": "entity-uuid",
+        "requires_confirmation": true
+      },
+      {
+        "type": "save_scene"
+      }
+    ]
+  },
+  "validation_rules": {
+    "max_commands_per_request": 100,
+    "max_name_length": 128,
+    "numeric_values_must_be_finite": true,
+    "scale_components_min": 0.001,
+    "scale_components_max": 10000,
+    "color_components_range": [
+      0,
+      1
+    ],
+    "unknown_entity_reference": "reject",
+    "delete_entity": "explicit_confirmation_required"
+  }
+}

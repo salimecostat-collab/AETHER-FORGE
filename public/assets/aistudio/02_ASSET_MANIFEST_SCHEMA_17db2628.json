@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "asset_id": "uuid",
+  "display_name": "Sci-Fi Crate",
+  "asset_type": "model",
+  "origin": {
+    "kind": "ai_generated",
+    "provider": "provider-id-or-null",
+    "model": "model-id-or-null",
+    "created_at": "RFC3339 timestamp"
+  },
+  "source": {
+    "relative_path": "Assets/Models/sci_fi_crate.glb",
+    "content_hash": "sha256:...",
+    "importer": "gltf",
+    "importer_version": "string"
+  },
+  "import_settings": {
+    "scale_factor": 1.0,
+    "generate_colliders": false,
+    "generate_lods": false
+  },
+  "dependencies": [],
+  "license": {
+    "identifier": "unknown",
+    "terms_url": null,
+    "review_required": true
+  },
+  "metadata": {}
+}

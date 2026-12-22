@@ -1,0 +1,18 @@
+[package]
+name = "aether-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy.workspace = true
+af-bevy-bridge = { path = "../../crates/af-bevy-bridge" }
+
+# Scope X11/Wayland backend features strictly to Linux targets so Windows builds
+# avoid pulling unnecessary Linux-specific windowing configuration.
+[target.'cfg(target_os = "linux")'.dependencies]
+bevy = { workspace = true, features = ["x11", "wayland"] }

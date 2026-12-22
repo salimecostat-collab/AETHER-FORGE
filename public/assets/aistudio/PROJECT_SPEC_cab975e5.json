@@ -1,0 +1,39 @@
+{
+  "product": "AETHER FORGE",
+  "version": "0.1.0",
+  "tagline": "BUILD THE WORLD. SHAPE THE FUTURE.",
+  "language": "Rust",
+  "platforms": [
+    "Windows",
+    "Linux"
+  ],
+  "engine_foundation": {
+    "name": "Bevy",
+    "version": "0.20.1"
+  },
+  "architecture": {
+    "bridge": "crates/af-bevy-bridge",
+    "foundation": "crates/af-foundation",
+    "scene": "crates/af-scene",
+    "editor_app": "apps/aether-editor"
+  },
+  "implemented": [
+    "Cargo workspace skeleton",
+    "Bevy desktop window configuration",
+    "basic 3D scene with ground, rotating cube, blocks, directional light and camera",
+    "basic project descriptor type"
+  ],
+  "not_implemented": [
+    "custom editor UI",
+    "scene hierarchy",
+    "inspector",
+    "project create/open/save",
+    "asset browser and registry",
+    "AI agent",
+    "undo/redo",
+    "plugin system",
+    "physics integration",
+    "production packaging"
+  ],
+  "next_milestone": "AETHER EDITOR 0.2"
+}

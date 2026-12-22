@@ -1,0 +1,9 @@
+[package]
+name = "af_importer"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+af_core = { path = "../af_core" }
+gltf.workspace = true
+serde.workspace = true

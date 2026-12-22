@@ -1,0 +1,15 @@
+{
+  "id": "com.aether.procedural-worlds",
+  "name": "Procedural Worlds",
+  "version": "1.0.0",
+  "engine": "aether-forge",
+  "minimum_engine_version": "1.0.0",
+  "runtime": "wasm",
+  "capabilities": [
+    "scene.read",
+    "scene.write",
+    "assets.read",
+    "terrain.generate"
+  ],
+  "entrypoint": "plugin.wasm"
+}

@@ -1,0 +1,6 @@
+{
+  "target_fps": 60,
+  "default_grid_visible": true,
+  "cloud_ai_context_opt_in": false,
+  "autosave_backups_enabled": true
+}

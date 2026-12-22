@@ -1,0 +1,19 @@
+[package]
+name = "af_bevy_bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+# Enable `bevy-backend` only when compiling against pinned Bevy crates on a local workstation/CI.
+bevy-backend = []
+# Editor-only diagnostics must never be enabled in `aether-player` release builds.
+editor-dev-tools = []
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true

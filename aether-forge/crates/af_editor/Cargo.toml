@@ -1,0 +1,11 @@
+[package]
+name = "af_editor"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+af_scene = { path = "../af_scene" }
+af_render = { path = "../af_render" }
+af_ai = { path = "../af_ai" }
+serde.workspace = true
+uuid.workspace = true

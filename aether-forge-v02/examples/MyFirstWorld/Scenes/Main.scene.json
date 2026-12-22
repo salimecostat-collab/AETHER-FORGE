@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "scene_id": "9f1a7b32-8a4c-4c3a-b7c1-02d5e941f100",
+  "scene_name": "Main Scene",
+  "created_at_utc": "2026-12-22T09:56:00Z",
+  "updated_at_utc": "2026-12-22T09:56:00Z",
+  "entities": [
+    {
+      "entity_id": "10000000-0000-4000-8000-000000000001",
+      "name": "Ground Slab",
+      "kind": "Ground",
+      "transform": {
+        "position": [0.0, -0.15, 0.0],
+        "rotation_deg": [0.0, 0.0, 0.0],
+        "scale": [1.0, 1.0, 1.0]
+      },
+      "color_rgba": [0.055, 0.075, 0.11, 1.0],
+      "dimensions": [24.0, 0.2, 24.0],
+      "intensity": 0.0,
+      "tags": ["environment"]
+    },
+    {
+      "entity_id": "10000000-0000-4000-8000-000000000002",
+      "name": "Demo Cube",
+      "kind": "DemoCube",
+      "transform": {
+        "position": [0.0, 1.2, 0.0],
+        "rotation_deg": [0.0, 0.0, 0.0],
+        "scale": [1.0, 1.0, 1.0]
+      },
+      "color_rgba": [0.12, 0.72, 0.92, 1.0],
+      "dimensions": [1.8, 1.8, 1.8],
+      "intensity": 0.0,
+      "tags": ["hero"]
+    },
+    {
+      "entity_id": "10000000-0000-4000-8000-000000000003",
+      "name": "Key Directional Light",
+      "kind": "DirectionalLight",
+      "transform": {
+        "position": [5.0, 9.0, 5.0],
+        "rotation_deg": [-52.0, 45.0, 0.0],
+        "scale": [1.0, 1.0, 1.0]
+      },
+      "color_rgba": [0.95, 0.97, 1.0, 1.0],
+      "dimensions": [1.0, 1.0, 1.0],
+      "intensity": 12000.0,
+      "tags": ["lighting"]
+    }
+  ]
+}

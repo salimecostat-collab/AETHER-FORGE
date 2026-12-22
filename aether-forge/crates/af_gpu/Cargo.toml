@@ -1,0 +1,10 @@
+[package]
+name = "af_gpu"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+af_core = { path = "../af_core" }
+wgpu.workspace = true
+pollster.workspace = true
+log.workspace = true

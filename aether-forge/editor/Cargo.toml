@@ -1,0 +1,16 @@
+[package]
+name = "aether_forge_editor"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+af_core = { path = "../crates/af_core" }
+af_ecs = { path = "../crates/af_ecs" }
+af_scene = { path = "../crates/af_scene" }
+af_gpu = { path = "../crates/af_gpu" }
+af_render = { path = "../crates/af_render" }
+af_terrain = { path = "../crates/af_terrain" }
+af_physics = { path = "../crates/af_physics" }
+af_editor = { path = "../crates/af_editor" }
+env_logger.workspace = true
+log.workspace = true
