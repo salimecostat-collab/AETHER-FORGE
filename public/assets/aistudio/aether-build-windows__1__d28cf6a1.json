@@ -1,0 +1,10 @@
+{
+  "name": "Alpine Valley",
+  "version": "0.1.0",
+  "scene": "Alpine Valley",
+  "target": "x86_64-pc-windows-msvc",
+  "graphicsBackend": "DirectX 12 / Vulkan",
+  "profile": "distribution",
+  "command": "cargo build -p aether_forge_editor --release --target x86_64-pc-windows-msvc",
+  "exportedAt": "2026-12-22T20:33:06.776Z"
+}
