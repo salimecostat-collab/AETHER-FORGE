@@ -11,7 +11,8 @@ interface PublishWorkspaceProps {
 
 const TARGETS = [
   { id: 'linux', label: 'Linux (x86_64)', triple: 'x86_64-unknown-linux-gnu', backend: 'Vulkan' },
-  { id: 'windows', label: 'Windows (x64)', triple: 'x86_64-pc-windows-msvc', backend: 'DirectX 12 / Vulkan' },
+  { id: 'windows', label: 'Windows (64-bit x64)', triple: 'x86_64-pc-windows-msvc', backend: 'DirectX 12 / Vulkan' },
+  { id: 'windows32', label: 'Windows (32-bit x86)', triple: 'i686-pc-windows-msvc', backend: 'DirectX 11 / Vulkan' },
   { id: 'macos', label: 'macOS (Apple Silicon)', triple: 'aarch64-apple-darwin', backend: 'Metal' },
   { id: 'wasm', label: 'WebAssembly / WebGPU', triple: 'wasm32-unknown-unknown', backend: 'WebGPU' },
   { id: 'android', label: 'Android (ARM64)', triple: 'aarch64-linux-android', backend: 'Vulkan' },
@@ -38,6 +39,34 @@ const LINUX_INSTALLER_SCRIPTS = [
     file: 'uninstall-aether-forge.sh',
     title: 'Clean Linux Uninstaller',
     desc: 'Cleanly removes binaries, systemd user service, .desktop entry, and MIME registration.',
+  },
+];
+
+const WINDOWS_INSTALLER_SCRIPTS = [
+  {
+    file: 'install-aether-forge.ps1',
+    title: 'Windows 32/64 Desktop Installer',
+    desc: 'Installs x64/x86 desktop app mode (Edge/Chrome --app), Start Menu & Desktop icons, PATH & .aether files.',
+  },
+  {
+    file: 'install-windows.bat',
+    title: 'One-Click Batch Wrapper (.bat)',
+    desc: 'Auto-detects 32-bit vs 64-bit Windows and launches the desktop installer on double-click.',
+  },
+  {
+    file: 'build-windows-package.ps1',
+    title: 'Win32 & Win64 ZIP / EXE Builder',
+    desc: 'Stages portable x86 & x64 desktop ZIPs and invokes Inno Setup when available.',
+  },
+  {
+    file: 'aether-forge.iss',
+    title: 'Inno Setup Installer Spec (.iss)',
+    desc: 'Compiles AetherForge-Desktop-Setup-1.0.0-win-x64.exe or win-x86.exe wizard.',
+  },
+  {
+    file: 'uninstall-aether-forge.ps1',
+    title: 'Clean Windows Uninstaller',
+    desc: 'Cleanly removes AppData / Program Files install, Desktop/Start Menu shortcuts & registry keys.',
   },
 ];
 
@@ -262,6 +291,91 @@ export const PublishWorkspace: React.FC<PublishWorkspaceProps> = ({
                     className="flex items-center justify-center gap-1.5 h-8 text-[11px] font-semibold rounded bg-[#1a263b] hover:bg-[#253654] text-[#e2e8f0] border border-[#2d3e5e]"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-400" />
+                    Download
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Windows 32-bit & 64-bit Desktop Installer Suite */}
+        <div className="rounded-lg border border-[#22304a] bg-[#0e1420] overflow-hidden">
+          <div className="px-4 py-3 bg-[#131b2b] border-b border-[#22304a] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-sky-400" />
+              <h2 className="text-[13.5px] font-semibold text-[#eef2f8]">
+                Windows Desktop Installer Edition (32-bit x86 &amp; 64-bit x64)
+              </h2>
+            </div>
+            <span className="text-[11px] font-mono text-sky-300">
+              installers/windows/ · Windows 10 / 11 (x86 &amp; x64)
+            </span>
+          </div>
+
+          <div className="p-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="rounded border border-[#202c42] bg-[#090d14] p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11.5px] font-semibold text-[#d6e2f0]">Install Windows 64-bit (x64) &amp; 32-bit (x86)</span>
+                  <button
+                    onClick={() =>
+                      copyCommand(
+                        'win-install',
+                        'powershell -ExecutionPolicy Bypass -File .\\installers\\windows\\install-aether-forge.ps1 -Arch auto'
+                      )
+                    }
+                    className="flex items-center gap-1 px-2 py-0.5 text-[10.5px] rounded bg-[#182235] hover:bg-[#22304a] text-[#cbd5e1] cursor-pointer"
+                  >
+                    {copiedCmd === 'win-install' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    {copiedCmd === 'win-install' ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre className="text-[11px] font-mono text-emerald-300 overflow-x-auto">
+                  {`# Windows 64-bit Desktop\npowershell -ExecutionPolicy Bypass -File .\\installers\\windows\\install-aether-forge.ps1 -Arch x64\n# Windows 32-bit (x86) Desktop\npowershell -ExecutionPolicy Bypass -File .\\installers\\windows\\install-aether-forge.ps1 -Arch x86`}
+                </pre>
+              </div>
+
+              <div className="rounded border border-[#202c42] bg-[#090d14] p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11.5px] font-semibold text-[#d6e2f0]">Package Portable ZIPs &amp; Setup .exe</span>
+                  <button
+                    onClick={() =>
+                      copyCommand(
+                        'win-pkg',
+                        'powershell -ExecutionPolicy Bypass -File .\\installers\\windows\\build-windows-package.ps1 -Arch both'
+                      )
+                    }
+                    className="flex items-center gap-1 px-2 py-0.5 text-[10.5px] rounded bg-[#182235] hover:bg-[#22304a] text-[#cbd5e1] cursor-pointer"
+                  >
+                    {copiedCmd === 'win-pkg' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    {copiedCmd === 'win-pkg' ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre className="text-[11px] font-mono text-sky-300 overflow-x-auto">
+                  {`# Build both 32-bit (win-x86) & 64-bit (win-x64) desktop ZIPs\npowershell -ExecutionPolicy Bypass -File .\\installers\\windows\\build-windows-package.ps1 -Arch both\n# Compile Inno Setup .exe wizard\niscc /DArch=x64 installers\\windows\\aether-forge.iss\niscc /DArch=x86 installers\\windows\\aether-forge.iss`}
+                </pre>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              {WINDOWS_INSTALLER_SCRIPTS.map((script) => (
+                <div
+                  key={script.file}
+                  className="p-3 rounded border border-[#1f293d] bg-[#111724] flex flex-col justify-between gap-2.5"
+                >
+                  <div>
+                    <div className="text-[12px] font-semibold text-[#e6edf3]">{script.title}</div>
+                    <div className="text-[10.5px] font-mono text-sky-300 mt-0.5 break-all">{script.file}</div>
+                    <p className="text-[11px] text-[#8b98b2] mt-1 leading-relaxed">{script.desc}</p>
+                  </div>
+                  <a
+                    href={`/api/installers/windows/${script.file}`}
+                    download={script.file}
+                    onClick={() => onLog('info', 'Publish', `Downloading Windows script: ${script.file}`)}
+                    className="flex items-center justify-center gap-1.5 h-8 text-[11px] font-semibold rounded bg-[#1a263b] hover:bg-[#253654] text-[#e2e8f0] border border-[#2d3e5e]"
+                  >
+                    <Download className="w-3.5 h-3.5 text-sky-400" />
                     Download
                   </a>
                 </div>

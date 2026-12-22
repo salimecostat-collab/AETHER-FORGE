@@ -972,6 +972,29 @@ app.get('/api/installers/linux/:filename', (req, res) => {
   res.send(fs.readFileSync(fullPath, 'utf-8'));
 });
 
+const ALLOWED_WINDOWS_INSTALLER_FILES = new Set([
+  'install-aether-forge.ps1',
+  'install-windows.bat',
+  'aether-forge.iss',
+  'build-windows-package.ps1',
+  'uninstall-aether-forge.ps1',
+]);
+
+app.get('/api/installers/windows/:filename', (req, res) => {
+  const filename = req.params.filename;
+  if (!ALLOWED_WINDOWS_INSTALLER_FILES.has(filename)) {
+    return res.status(404).json({ error: 'Windows installer script not found.' });
+  }
+  const installersRoot = path.resolve(__dirname, 'installers', 'windows');
+  const fullPath = path.resolve(installersRoot, filename);
+  if (!fullPath.startsWith(installersRoot + path.sep) || !fs.existsSync(fullPath)) {
+    return res.status(404).json({ error: 'Windows installer script not found.' });
+  }
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(fs.readFileSync(fullPath, 'utf-8'));
+});
+
 async function startServer() {
   const port = Number(process.env.PORT) || 3000;
   if (process.env.NODE_ENV !== 'production') {

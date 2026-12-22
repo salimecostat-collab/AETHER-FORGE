@@ -142,38 +142,69 @@ Once installed, launch from your desktop application menu (**Aether Forge**) or 
 
 ---
 
+## Windows Desktop Installer Edition (`32-bit x86` & `64-bit x64`)
+
+AETHER FORGE includes a full Windows Desktop installer suite under `installers/windows/` supporting both **Windows 64-bit (`x64`)** and **Windows 32-bit (`x86`)**, with native Edge/Chrome `--app` desktop window mode, Start Menu & Desktop shortcuts, `.aether` file association, and MCP CLI commands (`aether-forge --mcp-stdio`):
+
+```powershell
+# Double-click one-step installer (auto-detects 32-bit vs 64-bit):
+.\installers\windows\install-windows.bat
+
+# Or install via PowerShell for 64-bit (x64) or 32-bit (x86):
+powershell -ExecutionPolicy Bypass -File .\installers\windows\install-aether-forge.ps1 -Arch x64
+powershell -ExecutionPolicy Bypass -File .\installers\windows\install-aether-forge.ps1 -Arch x86
+
+# Build portable Win32 & Win64 ZIPs + optional Inno Setup .exe wizard:
+powershell -ExecutionPolicy Bypass -File .\installers\windows\build-windows-package.ps1 -Arch both
+
+# Build standalone Inno Setup installers (requires Inno Setup 6):
+iscc /DArch=x64 installers\windows\aether-forge.iss
+iscc /DArch=x86 installers\windows\aether-forge.iss
+
+# Cleanly uninstall Windows Desktop edition:
+powershell -ExecutionPolicy Bypass -File .\installers\windows\uninstall-aether-forge.ps1
+```
+
+---
+
 ## Architecture & Repository Layout
 
 ```text
 ├── installers/
-│   └── linux/
-│       ├── install-aether-forge.sh   # Full Linux installer (.desktop, icon, MIME, systemd user unit)
-│       ├── build-deb.sh              # Debian/Ubuntu .deb package builder
-│       ├── build-appimage.sh         # Portable Linux AppImage packager
-│       └── uninstall-aether-forge.sh # Clean user/system uninstaller
+│   ├── linux/
+│   │   ├── install-aether-forge.sh     # Full Linux installer (.desktop, icon, MIME, systemd user unit)
+│   │   ├── build-deb.sh                # Debian/Ubuntu .deb package builder
+│   │   ├── build-appimage.sh           # Portable Linux AppImage packager
+│   │   └── uninstall-aether-forge.sh   # Clean user/system uninstaller
+│   └── windows/
+│       ├── install-aether-forge.ps1    # Native Windows 32/64 Desktop installer (shortcuts, App mode, .aether MIME)
+│       ├── install-windows.bat         # One-click auto-arch Windows installer launcher
+│       ├── build-windows-package.ps1   # Win32 (x86) & Win64 (x64) ZIP / EXE packager
+│       ├── aether-forge.iss            # Inno Setup wizard specification (x64 & x86)
+│       └── uninstall-aether-forge.ps1  # Clean Windows Desktop uninstaller
 ├── mcp/
-│   ├── aetherMcpTools.ts           # Shared MCP server factory, 10 Zod-validated engine tools, 2 resources & OpenRouter schema
-│   └── stdio-server.ts             # Standalone Stdio MCP bridge for Codex, Claude, Antigravity, Gemini CLI & OpenCode
+│   ├── aetherMcpTools.ts               # Shared MCP server factory, 10 Zod-validated engine tools, 2 resources & OpenRouter schema
+│   └── stdio-server.ts                 # Standalone Stdio MCP bridge for Codex, Claude, Antigravity, Gemini CLI & OpenCode
 ├── src/
 │   ├── engine/
-│   │   ├── atmosphereShaders.ts    # Rayleigh/Mie sky dome, GGX+SSS water, wet-shore PBR hook, Deck PBR maps, CAS + Halation LUT
-│   │   ├── proceduralBuilders.ts   # Sculpted PBR hero assets (reactor, mech, cryo, crystal), horizon mountains & FBM terrain
-│   │   ├── presets.ts              # Default Core Facility & Alpine Valley scenes + material shader presets
-│   │   ├── productionWorkflows.ts  # One-click production pipelines & playable scenarios
-│   │   ├── shaderCompiler.ts       # Visual node graph -> live GLSL & WGSL compiler
-│   │   ├── projectFormat.ts        # Versioned .aether manifest schema & integrity checksums
-│   │   └── i18n.ts                 # Multi-language localization (EN / FR / AR RTL)
+│   │   ├── atmosphereShaders.ts        # Rayleigh/Mie sky dome, GGX+SSS water, wet-shore PBR hook, Deck PBR maps, CAS + Halation LUT
+│   │   ├── proceduralBuilders.ts       # Sculpted PBR hero assets (reactor, mech, cryo, crystal), horizon mountains & FBM terrain
+│   │   ├── presets.ts                  # Default Core Facility & Alpine Valley scenes + material shader presets
+│   │   ├── productionWorkflows.ts      # One-click production pipelines & playable scenarios
+│   │   ├── shaderCompiler.ts           # Visual node graph -> live GLSL & WGSL compiler
+│   │   ├── projectFormat.ts            # Versioned .aether manifest schema & integrity checksums
+│   │   └── i18n.ts                     # Multi-language localization (EN / FR / AR RTL)
 │   ├── components/
-│   │   ├── Viewport3D.tsx          # WebGL2 HDR composer, CubeCamera PMREM IBL, Planar Reflector, OutlinePass, gizmos
-│   │   ├── DashboardWorkspace.tsx  # Brand hub, workflows, scenarios, and engine architecture showcase
-│   │   ├── McpCliHubPanel.tsx      # Interactive MCP & CLI Hub + live JSON-RPC tool tester
-│   │   ├── PublishWorkspace.tsx    # Build manifests & Linux native installer downloads
-│   │   └── ...                     # Specialized workspaces (World, Shaders, Blueprints, Audio, HUD, AI, WASM, Rust, QA, Publish)
-│   └── assets/images/              # Official AETHER FORGE emblem logo & widescreen hero banner
-├── aether-forge/                   # Native Rust Cargo workspace crates
-├── .mcp.json                       # Standard project-root MCP server manifest
-├── server.ts                       # Express + Vite runtime server, /api/mcp (HTTP MCP), /api/ai/openrouter & workspace APIs
-└── README.md                       # Complete engine, MCP & Linux packaging documentation
+│   │   ├── Viewport3D.tsx              # WebGL2 HDR composer, CubeCamera PMREM IBL, Planar Reflector, OutlinePass, gizmos
+│   │   ├── DashboardWorkspace.tsx      # Brand hub, workflows, scenarios, and engine architecture showcase
+│   │   ├── McpCliHubPanel.tsx          # Interactive MCP & CLI Hub + live JSON-RPC tool tester
+│   │   ├── PublishWorkspace.tsx        # Build manifests, Linux (.sh/.deb/AppImage) & Windows (32/64) downloads
+│   │   └── ...                         # Specialized workspaces (World, Shaders, Blueprints, Audio, HUD, AI, WASM, Rust, QA, Publish)
+│   └── assets/images/                  # Official AETHER FORGE emblem logo & widescreen hero banner
+├── aether-forge/                       # Native Rust Cargo workspace crates
+├── .mcp.json                           # Standard project-root MCP server manifest
+├── server.ts                           # Express + Vite runtime server, /api/mcp (HTTP MCP), /api/ai/openrouter & installer APIs
+└── README.md                           # Complete engine, MCP, Linux & Windows packaging documentation
 ```
 
 ---
