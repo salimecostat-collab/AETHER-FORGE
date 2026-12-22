@@ -1,10 +1,21 @@
-import express from 'express';
+import express, { type Request, type Response } from 'express';
 import dotenv from 'dotenv';
+import crypto from 'node:crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import {
+  AETHER_MCP_TOOL_SPECS,
+  createAetherMcpServer,
+  executeAetherToolByName,
+  getOpenRouterToolDefinitions,
+  resolveSafeRustWorkspacePath,
+  type AetherMcpBridge,
+  type McpSceneProposal,
+} from './mcp/aetherMcpTools.js';
 
 dotenv.config();
 
@@ -87,8 +98,405 @@ const VALID_PRIMITIVES = new Set([
   'spot_light',
 ]);
 
+const BRIDGE_STATE_FILE = path.join(WORKSPACE_ROOT, '.aether-mcp-bridge.json');
+
+let activeSceneSnapshot: Record<string, unknown> = {
+  name: 'AETHER FORGE Viewport',
+  note: 'Waiting for browser viewport sync...',
+};
+const pendingMcpProposals: McpSceneProposal[] = [];
+
+function persistBridgeScene(scene: Record<string, unknown>) {
+  try {
+    fs.mkdirSync(WORKSPACE_ROOT, { recursive: true });
+    let existingProposals: McpSceneProposal[] = [];
+    if (fs.existsSync(BRIDGE_STATE_FILE)) {
+      const prev = JSON.parse(fs.readFileSync(BRIDGE_STATE_FILE, 'utf-8'));
+      if (Array.isArray(prev?.proposals)) existingProposals = prev.proposals;
+    }
+    fs.writeFileSync(
+      BRIDGE_STATE_FILE,
+      JSON.stringify({ scene, proposals: existingProposals.slice(-20) }, null, 2),
+      'utf-8'
+    );
+  } catch {
+    // Non-fatal cache write
+  }
+}
+
+function drainFileBridgeProposals(): McpSceneProposal[] {
+  try {
+    if (!fs.existsSync(BRIDGE_STATE_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(BRIDGE_STATE_FILE, 'utf-8'));
+    const list = Array.isArray(parsed?.proposals) ? (parsed.proposals as McpSceneProposal[]) : [];
+    if (list.length > 0) {
+      fs.writeFileSync(
+        BRIDGE_STATE_FILE,
+        JSON.stringify({ scene: parsed?.scene ?? activeSceneSnapshot, proposals: [] }, null, 2),
+        'utf-8'
+      );
+    }
+    return list;
+  } catch {
+    return [];
+  }
+}
+
+function enqueueServerProposal(proposal: McpSceneProposal): { queuedId: string } {
+  const queuedId = proposal.id || `mcp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const entry: McpSceneProposal = {
+    ...proposal,
+    id: queuedId,
+    createdAt: proposal.createdAt || Date.now(),
+  };
+  pendingMcpProposals.push(entry);
+  if (pendingMcpProposals.length > 25) {
+    pendingMcpProposals.shift();
+  }
+  return { queuedId };
+}
+
+const serverMcpBridge: AetherMcpBridge = {
+  workspaceRoot: WORKSPACE_ROOT,
+  async getSceneSnapshot() {
+    return activeSceneSnapshot;
+  },
+  async enqueueProposal(proposal) {
+    return enqueueServerProposal(proposal);
+  },
+};
+
+function isSameOriginBrowserRequest(req: Request): boolean {
+  const origin = req.headers.origin;
+  const hostHeader = (req.headers['x-forwarded-host'] || req.headers.host || '').toString().split(',')[0].trim();
+  if (!origin) return false;
+  try {
+    const parsedOrigin = new URL(origin);
+    if (hostHeader && parsedOrigin.host === hostHeader) return true;
+    const appUrl = process.env.APP_URL?.trim();
+    if (appUrl && appUrl !== 'MY_APP_URL') {
+      const parsedAppUrl = new URL(appUrl);
+      if (parsedOrigin.host === parsedAppUrl.host) return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function verifyBearerToken(authHeader: string | undefined, expectedToken: string): boolean {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+  const provided = authHeader.slice(7).trim();
+  const a = Buffer.from(provided, 'utf-8');
+  const b = Buffer.from(expectedToken, 'utf-8');
+  if (a.length !== b.length || a.length === 0) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function authorizeMcpOrBridgeRequest(req: Request, res: Response): boolean {
+  if (req.headers.origin && !isSameOriginBrowserRequest(req)) {
+    res.status(403).json({ error: 'Cross-origin access is forbidden.' });
+    return false;
+  }
+
+  const expectedToken = process.env.AETHER_MCP_TOKEN?.trim();
+  if (expectedToken) {
+    const sameOriginUi = isSameOriginBrowserRequest(req) && req.headers['x-requested-with'] === 'AetherForge';
+    const validBearer = verifyBearerToken(req.headers.authorization, expectedToken);
+    if (!sameOriginUi && !validBearer) {
+      res.status(401).json({ error: 'Valid AETHER_MCP_TOKEN bearer authorization is required.' });
+      return false;
+    }
+  }
+  return true;
+}
+
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'aether-forge-backend', geminiConfigured: Boolean(process.env.GEMINI_API_KEY) });
+  res.json({
+    ok: true,
+    service: 'aether-forge-backend',
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    openRouterConfigured: Boolean(process.env.OPENROUTER_API_KEY),
+    mcpTokenProtected: Boolean(process.env.AETHER_MCP_TOKEN?.trim()),
+  });
+});
+
+// Model Context Protocol (MCP) Streamable HTTP endpoint & Live Viewport Bridge
+app.get('/api/mcp/tools', (_req, res) => {
+  res.json({
+    serverName: 'aether-forge-mcp',
+    version: '1.0.0',
+    endpoint: '/api/mcp',
+    transports: ['streamable-http', 'stdio'],
+    tools: AETHER_MCP_TOOL_SPECS,
+    resources: [
+      { uri: 'aether://scene/active', name: 'Active 3D Scene', mimeType: 'application/json' },
+      { uri: 'aether://architecture/crates', name: 'Rust Workspace Crates', mimeType: 'application/json' },
+    ],
+  });
+});
+
+app.post('/api/mcp', async (req, res) => {
+  if (!authorizeMcpOrBridgeRequest(req, res)) return;
+  try {
+    const mcpServer = createAetherMcpServer(serverMcpBridge);
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+    });
+    res.on('close', () => {
+      transport.close().catch(() => {});
+      mcpServer.close().catch(() => {});
+    });
+    await mcpServer.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+  } catch (err: unknown) {
+    console.error('MCP HTTP error:', err instanceof Error ? err.message : err);
+    if (!res.headersSent) {
+      res.status(500).json({
+        jsonrpc: '2.0',
+        error: { code: -32603, message: 'Internal MCP server error.' },
+        id: null,
+      });
+    }
+  }
+});
+
+app.get('/api/mcp', (_req, res) => {
+  res.status(405).json({
+    jsonrpc: '2.0',
+    error: { code: -32000, message: 'Stateless MCP HTTP server accepts JSON-RPC requests via POST /api/mcp.' },
+    id: null,
+  });
+});
+
+app.delete('/api/mcp', (_req, res) => {
+  res.status(405).json({
+    jsonrpc: '2.0',
+    error: { code: -32000, message: 'Session termination is disabled in stateless MCP mode.' },
+    id: null,
+  });
+});
+
+app.post('/api/mcp/scene-sync', (req, res) => {
+  if (!authorizeMcpOrBridgeRequest(req, res)) return;
+  const payload = req.body;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return res.status(400).json({ error: 'Valid scene object required.' });
+  }
+  activeSceneSnapshot = {
+    ...(payload as Record<string, unknown>),
+    syncedAt: new Date().toISOString(),
+  };
+  persistBridgeScene(activeSceneSnapshot);
+  res.json({ ok: true });
+});
+
+app.get('/api/mcp/scene-snapshot', (req, res) => {
+  if (!authorizeMcpOrBridgeRequest(req, res)) return;
+  res.json({ scene: activeSceneSnapshot });
+});
+
+app.post('/api/mcp/queue', (req, res) => {
+  if (!authorizeMcpOrBridgeRequest(req, res)) return;
+  const proposal = req.body as McpSceneProposal | undefined;
+  if (!proposal || typeof proposal.title !== 'string') {
+    return res.status(400).json({ error: 'Valid MCP proposal payload required.' });
+  }
+  const result = enqueueServerProposal({ ...proposal, source: proposal.source || 'mcp-stdio' });
+  res.json({ ok: true, queuedId: result.queuedId });
+});
+
+app.get('/api/mcp/pending-proposals', (req, res) => {
+  if (!authorizeMcpOrBridgeRequest(req, res)) return;
+  const memoryItems = pendingMcpProposals.splice(0, pendingMcpProposals.length);
+  const fileItems = drainFileBridgeProposals();
+  const combined = [...memoryItems, ...fileItems];
+  res.json({ proposals: combined, count: combined.length });
+});
+
+// OpenRouter AI Gateway with live AETHER FORGE MCP Tool Calling
+const ALLOWED_OPENROUTER_MODELS = new Set([
+  'anthropic/claude-3.7-sonnet',
+  'openai/gpt-4.1',
+  'google/gemini-2.5-pro',
+  'deepseek/deepseek-chat-v3-0324',
+  'qwen/qwen-2.5-coder-32b-instruct',
+  'meta-llama/llama-3.3-70b-instruct',
+]);
+
+app.post('/api/ai/openrouter', async (req, res) => {
+  if (req.headers.origin && !isSameOriginBrowserRequest(req)) {
+    return res.status(403).json({ error: 'Cross-origin access is forbidden.' });
+  }
+  try {
+    const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+    if (!apiKey) {
+      return res.status(503).json({
+        error: 'OPENROUTER_API_KEY is not configured on the server. Add OPENROUTER_API_KEY in Settings > Secrets.',
+      });
+    }
+
+    const { prompt, model, sceneSummary, history } = req.body ?? {};
+    if (!prompt || typeof prompt !== 'string') {
+      return res.status(400).json({ error: 'Prompt is required.' });
+    }
+
+    const chosenModel =
+      typeof model === 'string' && ALLOWED_OPENROUTER_MODELS.has(model)
+        ? model
+        : 'anthropic/claude-3.7-sonnet';
+
+    const messages: Array<Record<string, unknown>> = [
+      {
+        role: 'system',
+        content: `You are connected to the AETHER FORGE 3D Game Engine via MCP tools.
+Inspect the active scene or call tools like aether_spawn_object, aether_set_lighting, aether_generate_terrain, aether_update_material, aether_read_rust_file, or aether_write_rust_file when modifying the viewport or Rust workspace.
+Keep spawned coordinates grounded on the y=0 stage within x/z in [-18, 18]. Keep explanations crisp and technical.`,
+      },
+    ];
+
+    if (Array.isArray(history)) {
+      for (const h of history.slice(-4)) {
+        if (h && typeof h.text === 'string') {
+          messages.push({
+            role: h.role === 'user' ? 'user' : 'assistant',
+            content: h.text.slice(0, 600),
+          });
+        }
+      }
+    }
+
+    messages.push({
+      role: 'user',
+      content: `Active scene summary:\n${JSON.stringify(sceneSummary ?? activeSceneSnapshot, null, 2)}\n\nRequest:\n${prompt}`,
+    });
+
+    const openRouterTools = getOpenRouterToolDefinitions();
+    const toolCallsExecuted: Array<{ tool: string; ok: boolean; summary: string }> = [];
+    const collectedProposals: McpSceneProposal[] = [];
+    let finalReply = '';
+    let generatedRustCode: string | undefined;
+    let generatedCodeFileName: string | undefined;
+
+    for (let round = 0; round < 3; round++) {
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': process.env.APP_URL || 'http://localhost:3000',
+          'X-Title': 'AETHER FORGE 3D Engine MCP',
+        },
+        body: JSON.stringify({
+          model: chosenModel,
+          messages,
+          tools: openRouterTools,
+          tool_choice: 'auto',
+          max_tokens: 1400,
+        }),
+        signal: AbortSignal.timeout(30000),
+      });
+
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => '');
+        return res.status(response.status).json({
+          error: `OpenRouter returned ${response.status}: ${errBody.slice(0, 300) || 'Upstream error.'}`,
+        });
+      }
+
+      const completion = (await response.json()) as {
+        choices?: Array<{
+          message?: {
+            content?: string | null;
+            tool_calls?: Array<{
+              id: string;
+              type: string;
+              function: { name: string; arguments?: string };
+            }>;
+          };
+        }>;
+      };
+
+      const msg = completion.choices?.[0]?.message;
+      if (!msg) break;
+
+      const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+      if (toolCalls.length === 0) {
+        finalReply = (msg.content || '').trim();
+        break;
+      }
+
+      messages.push({
+        role: 'assistant',
+        content: msg.content ?? '',
+        tool_calls: toolCalls,
+      });
+
+      for (const tc of toolCalls.slice(0, 6)) {
+        const fnName = tc.function?.name || '';
+        let parsedArgs: Record<string, unknown> = {};
+        try {
+          parsedArgs = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+        } catch {
+          parsedArgs = {};
+        }
+
+        const result = await executeAetherToolByName(fnName, parsedArgs, serverMcpBridge, `openrouter:${chosenModel}`);
+        toolCallsExecuted.push({ tool: fnName, ok: result.ok, summary: result.text.slice(0, 200) });
+        if (result.proposal) {
+          collectedProposals.push(result.proposal);
+        }
+        if (fnName === 'aether_write_rust_file' && result.ok && typeof parsedArgs.content === 'string') {
+          generatedRustCode = parsedArgs.content;
+          generatedCodeFileName = typeof parsedArgs.path === 'string' ? parsedArgs.path : undefined;
+        }
+
+        messages.push({
+          role: 'tool',
+          tool_call_id: tc.id,
+          content: result.text.slice(0, 4000),
+        });
+      }
+
+      if (msg.content) {
+        finalReply = msg.content.trim();
+      }
+    }
+
+    const allSpawns = collectedProposals.flatMap((p) => p.spawnObjects ?? []);
+    const mergedTerrainPatch = collectedProposals.reduce<Record<string, unknown>>(
+      (acc, p) => (p.terrainPatch ? { ...acc, ...p.terrainPatch } : acc),
+      {}
+    );
+    const mergedProposal =
+      collectedProposals.length > 0
+        ? {
+            title: `OpenRouter MCP (${toolCallsExecuted.length} tool call${toolCallsExecuted.length > 1 ? 's' : ''})`,
+            summary: collectedProposals.map((p) => p.summary).join(' · '),
+            lightingPreset: [...collectedProposals].reverse().find((p) => p.lightingPreset)?.lightingPreset,
+            spawnObjects: allSpawns.length > 0 ? allSpawns : undefined,
+            terrainPatch: Object.keys(mergedTerrainPatch).length > 0 ? mergedTerrainPatch : undefined,
+            materialUpdate: [...collectedProposals].reverse().find((p) => p.materialUpdate)?.materialUpdate,
+          }
+        : undefined;
+
+    res.json({
+      reply:
+        finalReply ||
+        (toolCallsExecuted.length > 0
+          ? `Executed ${toolCallsExecuted.length} MCP tool(s) via ${chosenModel}.`
+          : 'Done.'),
+      model: chosenModel,
+      toolCallsExecuted,
+      rustCode: generatedRustCode,
+      codeFileName: generatedCodeFileName,
+      proposal: mergedProposal,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unexpected server error while contacting OpenRouter.';
+    console.error('OpenRouter error:', message);
+    res.status(500).json({ error: message });
+  }
 });
 
 app.post('/api/ai/agent', async (req, res) => {
@@ -483,12 +891,7 @@ Rules:
 
 // Safe Rust workspace file explorer APIs
 function resolveSafeWorkspacePath(relativePath: string): string | null {
-  const normalized = path.normalize(relativePath).replace(/^(\.\.(\/|\\|$))+/, '');
-  const fullPath = path.resolve(WORKSPACE_ROOT, normalized);
-  if (!fullPath.startsWith(WORKSPACE_ROOT + path.sep) && fullPath !== WORKSPACE_ROOT) {
-    return null;
-  }
-  return fullPath;
+  return resolveSafeRustWorkspacePath(WORKSPACE_ROOT, relativePath);
 }
 
 function collectFiles(dir: string, base: string, out: Array<{ path: string; size: number; ext: string }>) {
@@ -528,9 +931,15 @@ app.get('/api/workspace/file', (req, res) => {
 });
 
 app.post('/api/workspace/file', (req, res) => {
+  if (req.headers.origin && !isSameOriginBrowserRequest(req)) {
+    return res.status(403).json({ error: 'Cross-origin access is forbidden.' });
+  }
   const { path: rel, content } = req.body ?? {};
   if (typeof rel !== 'string' || typeof content !== 'string') {
     return res.status(400).json({ error: 'Invalid file payload.' });
+  }
+  if (Buffer.byteLength(content, 'utf-8') > 512 * 1024) {
+    return res.status(413).json({ error: 'File exceeds maximum 512 KB limit.' });
   }
   const abs = resolveSafeWorkspacePath(rel);
   if (!abs) {

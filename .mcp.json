@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "aether-forge": {
+      "command": "npx",
+      "args": ["tsx", "mcp/stdio-server.ts"],
+      "env": {
+        "AETHER_FORGE_URL": "http://127.0.0.1:3000"
+      }
+    }
+  }
+}

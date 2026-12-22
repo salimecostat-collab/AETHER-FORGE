@@ -779,6 +779,60 @@ export default function App() {
     [selectedId, commitScene, addLog]
   );
 
+  const pollMcpProposals = useCallback(async () => {
+    try {
+      const res = await fetch('/api/mcp/pending-proposals', {
+        headers: { 'X-Requested-With': 'AetherForge' },
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { proposals?: SceneProposal[] };
+      if (Array.isArray(data.proposals) && data.proposals.length > 0) {
+        for (const prop of data.proposals) {
+          handleApplyAiProposal(prop);
+        }
+      }
+    } catch {
+      // Ignore transient poll failure during dev server restarts
+    }
+  }, [handleApplyAiProposal]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      fetch('/api/mcp/scene-sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'AetherForge',
+        },
+        body: JSON.stringify({
+          name: sceneData.name,
+          lightingPreset: sceneData.lightingPreset,
+          terrain: sceneData.terrain,
+          selectedId,
+          selectedObjectName: selectedObject?.name ?? null,
+          objectCount: sceneData.objects.length,
+          stats,
+          objects: sceneData.objects.slice(0, 40).map((o) => ({
+            id: o.id,
+            name: o.name,
+            type: o.type,
+            position: o.position,
+            scale: o.scale,
+            visible: o.visible,
+          })),
+        }),
+      }).catch(() => {});
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [sceneData, selectedId, selectedObject?.name, stats]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      void pollMcpProposals();
+    }, 2500);
+    return () => window.clearInterval(interval);
+  }, [pollMcpProposals]);
+
   const handleSaveRustSnippet = async (fileName: string, code: string) => {
     try {
       const res = await fetch('/api/workspace/file', {
@@ -1299,6 +1353,7 @@ export default function App() {
               onOpenPlugins={() => setWorkspace('plugins')}
               onOpenQa={() => setWorkspace('qa')}
               onOpenPublish={() => setWorkspace('publish')}
+              onPollMcpProposals={pollMcpProposals}
               previewSlot={renderViewport(true)}
             />
           )}

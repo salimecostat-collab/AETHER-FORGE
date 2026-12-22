@@ -14,6 +14,7 @@ import {
 import type { AiAgentSpec, AiMessage, EngineSceneData, EngineStats, SceneProposal } from '../types/engine';
 import { ALL_22_AI_AGENTS } from '../engine/toolchainData';
 import { AetherDirectorPanel } from './AetherDirectorPanel';
+import { McpCliHubPanel } from './McpCliHubPanel';
 
 interface AiStudioWorkspaceProps {
   sceneData: EngineSceneData;
@@ -25,6 +26,7 @@ interface AiStudioWorkspaceProps {
   onOpenPlugins?: () => void;
   onOpenQa?: () => void;
   onOpenPublish?: () => void;
+  onPollMcpProposals?: () => Promise<void>;
   previewSlot: React.ReactNode;
 }
 
@@ -41,9 +43,10 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
   onOpenPlugins = () => {},
   onOpenQa = () => {},
   onOpenPublish = () => {},
+  onPollMcpProposals,
   previewSlot,
 }) => {
-  const [studioMode, setStudioMode] = useState<'director' | 'agents'>('director');
+  const [studioMode, setStudioMode] = useState<'director' | 'agents' | 'mcp'>('director');
   const [customAgents, setCustomAgents] = useState<AiAgentSpec[]>(() => {
     try {
       const s = localStorage.getItem(CUSTOM_AGENTS_KEY);
@@ -79,7 +82,8 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
   const [newAgentName, setNewAgentName] = useState('');
   const [newAgentRole, setNewAgentRole] = useState('');
   const [newAgentPrompt, setNewAgentPrompt] = useState('');
-  const [providerProfile, setProviderProfile] = useState<'server_gemini' | 'ollama' | 'llamacpp' | 'hf'>('server_gemini');
+  const [providerProfile, setProviderProfile] = useState<'server_gemini' | 'openrouter' | 'ollama' | 'llamacpp' | 'hf'>('server_gemini');
+  const [openRouterModel, setOpenRouterModel] = useState<string>('anthropic/claude-3.7-sonnet');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const importRef = useRef<HTMLInputElement | null>(null);
@@ -161,30 +165,43 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
     setBusy(true);
 
     try {
-      const res = await fetch('/api/ai/agent', {
+      const scenePayload = {
+        sceneName: sceneData.name,
+        lightingPreset: sceneData.lightingPreset,
+        terrainEnabled: sceneData.terrain.enabled,
+        terrainBiome: sceneData.terrain.biome,
+        selectedObjectName,
+        objectCount: sceneData.objects.length,
+        objects: sceneData.objects.slice(0, 12).map((o) => ({
+          name: o.name,
+          type: o.type,
+          position: o.position,
+        })),
+        stats: { fps: stats.fps, drawCalls: stats.drawCalls, triangles: stats.triangles },
+      };
+
+      const isOpenRouter = providerProfile === 'openrouter';
+      const endpoint = isOpenRouter ? '/api/ai/openrouter' : '/api/ai/agent';
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          agentId: activeAgentId,
-          customSystemPrompt: activeAgent.systemPrompt,
-          knowledgeNotes,
-          prompt: trimmed,
-          history: messages.slice(-4).map((m) => ({ role: m.role, text: m.text })),
-          sceneSummary: {
-            sceneName: sceneData.name,
-            lightingPreset: sceneData.lightingPreset,
-            terrainEnabled: sceneData.terrain.enabled,
-            terrainBiome: sceneData.terrain.biome,
-            selectedObjectName,
-            objectCount: sceneData.objects.length,
-            objects: sceneData.objects.slice(0, 12).map((o) => ({
-              name: o.name,
-              type: o.type,
-              position: o.position,
-            })),
-            stats: { fps: stats.fps, drawCalls: stats.drawCalls, triangles: stats.triangles },
-          },
-        }),
+        body: JSON.stringify(
+          isOpenRouter
+            ? {
+                model: openRouterModel,
+                prompt: trimmed,
+                history: messages.slice(-4).map((m) => ({ role: m.role, text: m.text })),
+                sceneSummary: scenePayload,
+              }
+            : {
+                agentId: activeAgentId,
+                customSystemPrompt: activeAgent.systemPrompt,
+                knowledgeNotes,
+                prompt: trimmed,
+                history: messages.slice(-4).map((m) => ({ role: m.role, text: m.text })),
+                sceneSummary: scenePayload,
+              }
+        ),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Agent request failed.');
@@ -311,11 +328,29 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
                 className="w-full h-7 px-2 bg-[#161c28] border border-[#283244] rounded text-[#e2e8f0]"
               >
                 <option value="server_gemini">Integrated Server Model</option>
+                <option value="openrouter">OpenRouter (MCP Tool Calling)</option>
                 <option value="ollama">Ollama (Rust af_ai Config)</option>
                 <option value="llamacpp">llama.cpp (Rust af_ai Config)</option>
                 <option value="hf">Hugging Face (Rust af_ai Config)</option>
               </select>
             </label>
+            {providerProfile === 'openrouter' && (
+              <label className="block space-y-1">
+                <span className="text-[#d6deea] font-medium">OpenRouter Model</span>
+                <select
+                  value={openRouterModel}
+                  onChange={(e) => setOpenRouterModel(e.target.value)}
+                  className="w-full h-7 px-2 bg-[#161c28] border border-[#283244] rounded text-[#e2e8f0]"
+                >
+                  <option value="anthropic/claude-3.7-sonnet">Claude 3.7 Sonnet</option>
+                  <option value="openai/gpt-4.1">GPT-4.1</option>
+                  <option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
+                  <option value="deepseek/deepseek-chat-v3-0324">DeepSeek V3</option>
+                  <option value="qwen/qwen-2.5-coder-32b-instruct">Qwen 2.5 Coder 32B</option>
+                  <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B</option>
+                </select>
+              </label>
+            )}
             <label className="block space-y-1">
               <span className="text-[#d6deea] font-medium">Project Context Memory</span>
               <textarea
@@ -377,6 +412,16 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
             >
               22 Specialist Agents
             </button>
+            <button
+              onClick={() => setStudioMode('mcp')}
+              className={`px-3 py-1 text-[11.5px] font-medium rounded whitespace-nowrap cursor-pointer ${
+                studioMode === 'mcp'
+                  ? 'bg-emerald-500/20 text-emerald-200'
+                  : 'text-[#8b98b2] hover:text-[#eef2f8]'
+              }`}
+            >
+              MCP & CLI Hub
+            </button>
           </div>
           <span className="text-[11px] text-[#7c8aa0] whitespace-nowrap shrink-0 tabular-nums">
             {stats.objectCount} entities · {sceneData.lightingPreset}
@@ -395,11 +440,36 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
             onOpenQa={onOpenQa}
             onOpenPublish={onOpenPublish}
           />
+        ) : studioMode === 'mcp' ? (
+          <McpCliHubPanel
+            onPollProposals={onPollMcpProposals}
+            onSwitchToOpenRouterChat={() => {
+              setProviderProfile('openrouter');
+              setShowConfig(true);
+              setStudioMode('agents');
+            }}
+          />
         ) : (
           <>
-            <div className="px-4 py-2 bg-[#101521] border-b border-[#1e273a] shrink-0">
-              <h2 className="text-[12.5px] font-semibold text-[#e6edf3] truncate">{activeAgent.name}</h2>
-              <p className="text-[11px] text-[#8b949e] truncate">{activeAgent.summary}</p>
+            <div className="px-4 py-2 bg-[#101521] border-b border-[#1e273a] shrink-0 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-[12.5px] font-semibold text-[#e6edf3] truncate">{activeAgent.name}</h2>
+                <p className="text-[11px] text-[#8b949e] truncate">{activeAgent.summary}</p>
+              </div>
+              <button
+                onClick={() => {
+                  const next = providerProfile === 'openrouter' ? 'server_gemini' : 'openrouter';
+                  setProviderProfile(next);
+                  if (next === 'openrouter') setShowConfig(true);
+                }}
+                className={`px-2 py-1 text-[10.5px] font-mono rounded border shrink-0 cursor-pointer ${
+                  providerProfile === 'openrouter'
+                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200'
+                    : 'bg-[#141c2c] border-[#263248] text-[#9fb0c7] hover:text-white'
+                }`}
+              >
+                {providerProfile === 'openrouter' ? `OpenRouter: ${openRouterModel.split('/')[1]}` : 'Backend: Integrated AI'}
+              </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
