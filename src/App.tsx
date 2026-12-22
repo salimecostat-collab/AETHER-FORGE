@@ -1024,11 +1024,11 @@ export default function App() {
 
       {/* Top AETHER FORGE 1.0 Header Bar (Clean 3-Zone) */}
       <header className="flex items-center justify-between gap-4 px-3 h-11 bg-[#0b0f18] border-b border-[#1e273a] shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+        <div className="flex items-center gap-2.5 flex-1 min-w-0">
           <button
             onClick={() => setRailCollapsed((v) => !v)}
             title="Toggle Studio Rail"
-            className="flex items-center justify-center w-7 h-7 rounded text-[#8b98b2] hover:text-cyan-300 hover:bg-[#141c2c] cursor-pointer"
+            className="flex items-center justify-center w-7 h-7 rounded text-[#8b98b2] hover:text-cyan-300 hover:bg-[#141c2c] shrink-0 cursor-pointer"
           >
             {railCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
@@ -1044,8 +1044,11 @@ export default function App() {
             />
             <span>AETHER FORGE</span>
           </button>
-          <span className="hidden md:inline text-[11px] text-[#64748b] truncate max-w-[260px]">
-            {t.tabs[workspace]} · {sceneData.name} · Developed by Slimani Salim
+          <span className="hidden lg:inline text-[11px] text-[#64748b] truncate">
+            {t.tabs[workspace]} · {sceneData.name}
+          </span>
+          <span className="hidden md:inline text-[11px] text-[#8b98b2] font-medium whitespace-nowrap shrink-0">
+            · Developed by Slimani Salim
           </span>
         </div>
 
