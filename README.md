@@ -113,9 +113,44 @@ npm run mcp:stdio
 
 ---
 
+## Linux Native Installer & Packaging (`.sh` / `.deb` / `AppImage`)
+
+AETHER FORGE includes a complete Linux installation suite under `installers/linux/` supporting Ubuntu, Debian, Mint, Pop!_OS, Fedora, Arch, and any systemd/XDG desktop distribution:
+
+```bash
+# User-space installation (~/.local/share/aether-forge + ~/.local/bin/aether-forge, no sudo)
+npm run install:linux
+
+# System-wide installation (/opt/aether-forge + /usr/local/bin/aether-forge)
+sudo bash installers/linux/install-aether-forge.sh --system
+
+# Enable background systemd user service (optional)
+bash installers/linux/install-aether-forge.sh --systemd
+
+# Build an installable Debian/Ubuntu .deb package
+npm run package:deb
+sudo apt install -y ./dist-linux/aether-forge_1.0.0_amd64.deb
+
+# Build portable AppImage stage (requires appimagetool for final .AppImage)
+npm run package:appimage
+
+# Uninstall cleanly
+bash installers/linux/uninstall-aether-forge.sh
+```
+
+Once installed, launch from your desktop application menu (**Aether Forge**) or terminal (`aether-forge` / `aether-forge --mcp-stdio`). You can also download every Linux installer script directly inside **Publishing Studio** (`Publish` tab).
+
+---
+
 ## Architecture & Repository Layout
 
 ```text
+├── installers/
+│   └── linux/
+│       ├── install-aether-forge.sh   # Full Linux installer (.desktop, icon, MIME, systemd user unit)
+│       ├── build-deb.sh              # Debian/Ubuntu .deb package builder
+│       ├── build-appimage.sh         # Portable Linux AppImage packager
+│       └── uninstall-aether-forge.sh # Clean user/system uninstaller
 ├── mcp/
 │   ├── aetherMcpTools.ts           # Shared MCP server factory, 10 Zod-validated engine tools, 2 resources & OpenRouter schema
 │   └── stdio-server.ts             # Standalone Stdio MCP bridge for Codex, Claude, Antigravity, Gemini CLI & OpenCode
@@ -132,12 +167,13 @@ npm run mcp:stdio
 │   │   ├── Viewport3D.tsx          # WebGL2 HDR composer, CubeCamera PMREM IBL, Planar Reflector, OutlinePass, gizmos
 │   │   ├── DashboardWorkspace.tsx  # Brand hub, workflows, scenarios, and engine architecture showcase
 │   │   ├── McpCliHubPanel.tsx      # Interactive MCP & CLI Hub + live JSON-RPC tool tester
+│   │   ├── PublishWorkspace.tsx    # Build manifests & Linux native installer downloads
 │   │   └── ...                     # Specialized workspaces (World, Shaders, Blueprints, Audio, HUD, AI, WASM, Rust, QA, Publish)
 │   └── assets/images/              # Official AETHER FORGE emblem logo & widescreen hero banner
 ├── aether-forge/                   # Native Rust Cargo workspace crates
 ├── .mcp.json                       # Standard project-root MCP server manifest
 ├── server.ts                       # Express + Vite runtime server, /api/mcp (HTTP MCP), /api/ai/openrouter & workspace APIs
-└── README.md                       # Complete engine & MCP documentation
+└── README.md                       # Complete engine, MCP & Linux packaging documentation
 ```
 
 ---
@@ -154,7 +190,10 @@ npm run dev
 # 3. Launch standalone Stdio MCP server for CLI agents (optional)
 npm run mcp:stdio
 
-# 4. Type-check and build for production
+# 4. Install natively on Linux (desktop launcher + CLI)
+npm run install:linux
+
+# 5. Type-check and build for production
 npm run lint
 npm run build
 ```

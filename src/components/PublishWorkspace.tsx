@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Camera, Download, FileJson, Package } from 'lucide-react';
+import { Camera, Check, Copy, Download, FileJson, Package, Terminal } from 'lucide-react';
 import type { EngineSceneData } from '../types/engine';
 
 interface PublishWorkspaceProps {
@@ -18,6 +18,29 @@ const TARGETS = [
   { id: 'ios', label: 'iOS (ARM64)', triple: 'aarch64-apple-ios', backend: 'Metal' },
 ];
 
+const LINUX_INSTALLER_SCRIPTS = [
+  {
+    file: 'install-aether-forge.sh',
+    title: 'Linux Desktop & CLI Installer',
+    desc: 'Installs ~/.local or /opt, creates aether-forge launcher, .desktop entry, MIME icon & optional systemd service.',
+  },
+  {
+    file: 'build-deb.sh',
+    title: 'Debian / Ubuntu (.deb) Builder',
+    desc: 'Packages AETHER FORGE into dist-linux/aether-forge_1.0.0_amd64.deb via dpkg-deb.',
+  },
+  {
+    file: 'build-appimage.sh',
+    title: 'Portable AppImage Builder',
+    desc: 'Stages AppDir + AppRun + desktop metadata for portable cross-distro AppImage builds.',
+  },
+  {
+    file: 'uninstall-aether-forge.sh',
+    title: 'Clean Linux Uninstaller',
+    desc: 'Cleanly removes binaries, systemd user service, .desktop entry, and MIME registration.',
+  },
+];
+
 export const PublishWorkspace: React.FC<PublishWorkspaceProps> = ({
   sceneData,
   onExportSceneJson,
@@ -28,8 +51,19 @@ export const PublishWorkspace: React.FC<PublishWorkspaceProps> = ({
   const [profile, setProfile] = useState<'debug' | 'release' | 'distribution'>('release');
   const [appTitle, setAppTitle] = useState(sceneData.name || 'Aether Project');
   const [appVersion, setAppVersion] = useState('0.1.0');
+  const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
 
   const selectedTarget = TARGETS.find((t) => t.id === target) ?? TARGETS[0];
+
+  const copyCommand = async (key: string, cmd: string) => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopiedCmd(key);
+      setTimeout(() => setCopiedCmd(null), 1500);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   const downloadBuildManifest = () => {
     const manifest = {
@@ -62,7 +96,7 @@ export const PublishWorkspace: React.FC<PublishWorkspaceProps> = ({
           <div>
             <h1 className="text-[22px] font-semibold text-[#e6edf3]">Publishing Studio</h1>
             <p className="text-[13px] text-[#8b949e] mt-1">
-              Export portable scene JSON, live viewport captures, and Cargo build target manifests. Native binary compilation runs locally via Rust toolchain.
+              Export portable scene JSON, live viewport captures, Linux desktop installers (.sh / .deb / AppImage), and Cargo build manifests.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -158,6 +192,81 @@ export const PublishWorkspace: React.FC<PublishWorkspaceProps> = ({
               <Download className="w-3.5 h-3.5" />
               Download Build Manifest
             </button>
+          </div>
+        </div>
+
+        {/* Linux Installer Suite Section */}
+        <div className="rounded-lg border border-[#22304a] bg-[#0e1420] overflow-hidden">
+          <div className="px-4 py-3 bg-[#131b2b] border-b border-[#22304a] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-cyan-400" />
+              <h2 className="text-[13.5px] font-semibold text-[#eef2f8]">
+                Linux Native Installer Edition (.sh / .deb / AppImage)
+              </h2>
+            </div>
+            <span className="text-[11px] font-mono text-cyan-300">
+              installers/linux/ · Ubuntu / Debian / Fedora / Arch
+            </span>
+          </div>
+
+          <div className="p-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="rounded border border-[#202c42] bg-[#090d14] p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11.5px] font-semibold text-[#d6e2f0]">One-Step Linux Install</span>
+                  <button
+                    onClick={() => copyCommand('install', 'chmod +x installers/linux/install-aether-forge.sh && ./installers/linux/install-aether-forge.sh')}
+                    className="flex items-center gap-1 px-2 py-0.5 text-[10.5px] rounded bg-[#182235] hover:bg-[#22304a] text-[#cbd5e1] cursor-pointer"
+                  >
+                    {copiedCmd === 'install' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    {copiedCmd === 'install' ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre className="text-[11px] font-mono text-emerald-300 overflow-x-auto">
+                  {`# User install (~/.local/bin/aether-forge)\nnpm run install:linux\n# System install (/opt/aether-forge):\nsudo ./installers/linux/install-aether-forge.sh --system`}
+                </pre>
+              </div>
+
+              <div className="rounded border border-[#202c42] bg-[#090d14] p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11.5px] font-semibold text-[#d6e2f0]">Build .deb / AppImage Packages</span>
+                  <button
+                    onClick={() => copyCommand('deb', 'npm run package:deb && sudo apt install -y ./dist-linux/aether-forge_1.0.0_amd64.deb')}
+                    className="flex items-center gap-1 px-2 py-0.5 text-[10.5px] rounded bg-[#182235] hover:bg-[#22304a] text-[#cbd5e1] cursor-pointer"
+                  >
+                    {copiedCmd === 'deb' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    {copiedCmd === 'deb' ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre className="text-[11px] font-mono text-cyan-300 overflow-x-auto">
+                  {`# Debian / Ubuntu .deb package\nnpm run package:deb\n# Portable Linux AppImage staging\nnpm run package:appimage`}
+                </pre>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {LINUX_INSTALLER_SCRIPTS.map((script) => (
+                <div
+                  key={script.file}
+                  className="p-3 rounded border border-[#1f293d] bg-[#111724] flex flex-col justify-between gap-2.5"
+                >
+                  <div>
+                    <div className="text-[12px] font-semibold text-[#e6edf3]">{script.title}</div>
+                    <div className="text-[10.5px] font-mono text-cyan-300 mt-0.5">{script.file}</div>
+                    <p className="text-[11px] text-[#8b98b2] mt-1 leading-relaxed">{script.desc}</p>
+                  </div>
+                  <a
+                    href={`/api/installers/linux/${script.file}`}
+                    download={script.file}
+                    onClick={() => onLog('info', 'Publish', `Downloading Linux script: ${script.file}`)}
+                    className="flex items-center justify-center gap-1.5 h-8 text-[11px] font-semibold rounded bg-[#1a263b] hover:bg-[#253654] text-[#e2e8f0] border border-[#2d3e5e]"
+                  >
+                    <Download className="w-3.5 h-3.5 text-emerald-400" />
+                    Download
+                  </a>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

@@ -950,6 +950,28 @@ app.post('/api/workspace/file', (req, res) => {
   res.json({ ok: true, path: rel, bytes: Buffer.byteLength(content, 'utf-8') });
 });
 
+const ALLOWED_LINUX_INSTALLER_FILES = new Set([
+  'install-aether-forge.sh',
+  'uninstall-aether-forge.sh',
+  'build-deb.sh',
+  'build-appimage.sh',
+]);
+
+app.get('/api/installers/linux/:filename', (req, res) => {
+  const filename = req.params.filename;
+  if (!ALLOWED_LINUX_INSTALLER_FILES.has(filename)) {
+    return res.status(404).json({ error: 'Installer script not found.' });
+  }
+  const installersRoot = path.resolve(__dirname, 'installers', 'linux');
+  const fullPath = path.resolve(installersRoot, filename);
+  if (!fullPath.startsWith(installersRoot + path.sep) || !fs.existsSync(fullPath)) {
+    return res.status(404).json({ error: 'Installer script not found.' });
+  }
+  res.setHeader('Content-Type', 'text/x-shellscript; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(fs.readFileSync(fullPath, 'utf-8'));
+});
+
 async function startServer() {
   const port = Number(process.env.PORT) || 3000;
   if (process.env.NODE_ENV !== 'production') {

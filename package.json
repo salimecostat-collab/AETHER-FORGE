@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "tsx server.ts",
     "mcp:stdio": "tsx mcp/stdio-server.ts",
+    "install:linux": "bash installers/linux/install-aether-forge.sh",
+    "package:deb": "bash installers/linux/build-deb.sh",
+    "package:appimage": "bash installers/linux/build-appimage.sh",
     "build": "vite build",
     "start": "node server.ts",
     "preview": "vite preview",
