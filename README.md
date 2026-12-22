@@ -167,9 +167,22 @@ powershell -ExecutionPolicy Bypass -File .\installers\windows\uninstall-aether-f
 
 ---
 
+## Automated GitHub Desktop Releases (CI/CD)
+
+The repository includes `.github/workflows/desktop-releases.yml` so pushing a release tag (e.g., `v1.0.0`) or triggering **Actions → AETHER FORGE Desktop Releases → Run workflow** on GitHub automatically compiles and attaches all desktop packages to **GitHub Releases**:
+
+- **Linux (`ubuntu-latest`)**: `aether-forge_1.0.0_amd64.deb` + `AetherForge-Desktop-linux-x64.tar.gz`
+- **Windows 64-bit (`x64`)**: `AetherForge-Desktop-1.0.0-win-x64.zip` + `AetherForge-Desktop-Setup-1.0.0-win-x64.exe`
+- **Windows 32-bit (`x86`)**: `AetherForge-Desktop-1.0.0-win-x86.zip` + `AetherForge-Desktop-Setup-1.0.0-win-x86.exe`
+
+---
+
 ## Architecture & Repository Layout
 
 ```text
+├── .github/
+│   └── workflows/
+│       └── desktop-releases.yml        # Automated GitHub Releases for Linux (.deb) & Windows 32/64 (.zip/.exe)
 ├── installers/
 │   ├── linux/
 │   │   ├── install-aether-forge.sh     # Full Linux installer (.desktop, icon, MIME, systemd user unit)

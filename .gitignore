@@ -1,8 +1,12 @@
 node_modules/
 build/
 dist/
+dist-linux/
+dist-windows/
 coverage/
 .DS_Store
 *.log
 .env*
 !.env.example
+aether-forge/.aether-mcp-bridge.json
+
