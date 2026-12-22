@@ -11,7 +11,7 @@
 ### *"Forge Worlds Beyond Limits — Build the World. Shape the Future."*
 
 **The Next-Generation AI-Native 3D & 2D Game Engine Ecosystem**  
-`Real-Time ACES PBR` · `CubeCamera PMREM IBL` · `Planar Reflections` · `Live GLSL/WGSL Compiler` · `22-Agent Orchestrator` · `Rust & WASM Core`
+`Real-Time ACES PBR` · `CubeCamera PMREM IBL` · `Planar Reflections` · `Live GLSL/WGSL Compiler` · `22-Agent Orchestrator` · `Full MCP Server (HTTP & Stdio)` · `Rust & WASM Core`
 
 **Developed by Slimani Salim**
 
@@ -74,9 +74,51 @@ Launch complete production-ready environments in a single click directly from th
 
 ---
 
+## Model Context Protocol (MCP) & Multi-CLI Integration
+
+**AETHER FORGE** ships with a dual-transport **Model Context Protocol (MCP)** server powered by `@modelcontextprotocol/sdk` (`Streamable HTTP` + `Stdio`), enabling external AI coding agents and terminal CLIs to inspect the live 3D scene, spawn PBR entities, switch atmosphere lighting, configure procedural terrain, and read/write Rust crates inside `aether-forge/` in real time.
+
+### Supported Clients & Transports
+
+| Client / Platform | Transport | Configuration |
+| :--- | :--- | :--- |
+| **Codex CLI** | Stdio / Streamable HTTP | `codex mcp add aether-forge -- npx tsx mcp/stdio-server.ts` or `~/.codex/config.toml` |
+| **Claude Code & Desktop** | Stdio / HTTP / `.mcp.json` | `claude mcp add aether-forge -- npx tsx mcp/stdio-server.ts` or root `.mcp.json` |
+| **Antigravity & Gemini CLI** | Streamable HTTP / Stdio | `~/.gemini/antigravity/mcp_config.json` (`serverUrl`: `/api/mcp`) or `~/.gemini/settings.json` |
+| **OpenCode** | Local Stdio / Remote HTTP | `opencode.json` (`mcp.aether-forge`) |
+| **OpenRouter** | Server-Side Tool Calling | `POST /api/ai/openrouter` (Claude 3.7 Sonnet, GPT-4.1, Gemini 2.5 Pro, DeepSeek V3, Qwen 2.5 Coder) |
+| **Cursor, Windsurf, Cline, Zed** | Universal `mcpServers` JSON | Copy ready-to-use JSON or HTTP URL directly from **AI Studio → MCP & CLI Hub** |
+
+### Exposed MCP Tools (10) & Resources (2)
+
+- **Scene & Viewport**: `aether_get_scene`, `aether_spawn_object`, `aether_set_lighting`, `aether_generate_terrain`, `aether_update_material`
+- **Rust Workspace**: `aether_list_workspace_files`, `aether_read_rust_file`, `aether_write_rust_file` (strictly confined inside `aether-forge/`)
+- **Engine Diagnostics**: `aether_list_capabilities`, `aether_export_scene_bundle`
+- **MCP Resources**: `aether://scene/active` (live scene snapshot) · `aether://architecture/crates` (Rust crate manifest)
+
+### Quick MCP CLI Setup
+
+```bash
+# 1. Start the engine server & Streamable HTTP MCP endpoint (/api/mcp)
+npm run dev
+
+# 2. Or launch the standalone Stdio MCP bridge directly
+npm run mcp:stdio
+
+# 3. Project root auto-discovery (.mcp.json is included)
+# Optional environment variables in .env / Secrets:
+#   OPENROUTER_API_KEY=...   (enables OpenRouter multi-model MCP tool calling)
+#   AETHER_MCP_TOKEN=...     (enforces Bearer authentication for external HTTP MCP clients)
+```
+
+---
+
 ## Architecture & Repository Layout
 
 ```text
+├── mcp/
+│   ├── aetherMcpTools.ts           # Shared MCP server factory, 10 Zod-validated engine tools, 2 resources & OpenRouter schema
+│   └── stdio-server.ts             # Standalone Stdio MCP bridge for Codex, Claude, Antigravity, Gemini CLI & OpenCode
 ├── src/
 │   ├── engine/
 │   │   ├── atmosphereShaders.ts    # Rayleigh/Mie sky dome, GGX+SSS water, wet-shore PBR hook, Deck PBR maps, CAS + Halation LUT
@@ -89,11 +131,13 @@ Launch complete production-ready environments in a single click directly from th
 │   ├── components/
 │   │   ├── Viewport3D.tsx          # WebGL2 HDR composer, CubeCamera PMREM IBL, Planar Reflector, OutlinePass, gizmos
 │   │   ├── DashboardWorkspace.tsx  # Brand hub, workflows, scenarios, and engine architecture showcase
+│   │   ├── McpCliHubPanel.tsx      # Interactive MCP & CLI Hub + live JSON-RPC tool tester
 │   │   └── ...                     # Specialized workspaces (World, Shaders, Blueprints, Audio, HUD, AI, WASM, Rust, QA, Publish)
 │   └── assets/images/              # Official AETHER FORGE emblem logo & widescreen hero banner
 ├── aether-forge/                   # Native Rust Cargo workspace crates
-├── server.ts                       # Express + Vite runtime server & workspace API routes
-└── README.md                       # Complete engine documentation
+├── .mcp.json                       # Standard project-root MCP server manifest
+├── server.ts                       # Express + Vite runtime server, /api/mcp (HTTP MCP), /api/ai/openrouter & workspace APIs
+└── README.md                       # Complete engine & MCP documentation
 ```
 
 ---
@@ -104,10 +148,13 @@ Launch complete production-ready environments in a single click directly from th
 # 1. Install dependencies
 npm install
 
-# 2. Launch the full-stack development environment (port 3000)
+# 2. Launch the full-stack development environment & HTTP MCP server (port 3000)
 npm run dev
 
-# 3. Type-check and build for production
+# 3. Launch standalone Stdio MCP server for CLI agents (optional)
+npm run mcp:stdio
+
+# 4. Type-check and build for production
 npm run lint
 npm run build
 ```
