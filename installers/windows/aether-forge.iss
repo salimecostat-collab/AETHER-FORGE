@@ -15,7 +15,7 @@
 #define MyAppExeName "bin\aether-forge.cmd"
 
 [Setup]
-AppId={{8F9B3C42-1F4A-4B08-A9C7-2201AETHER01}
+AppId={{8F9B3C42-1F4A-4B08-A9C7-2201AE74E801}
 AppName={#MyAppName} ({#Arch})
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}

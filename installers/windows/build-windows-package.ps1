@@ -19,8 +19,12 @@ $OutRoot = Join-Path $RepoRoot "dist-windows"
 Write-Host "Building AETHER FORGE web & backend assets..." -ForegroundColor Cyan
 Push-Location $RepoRoot
 try {
-    & npm ci --no-audit --no-fund
-    if ($LASTEXITCODE -ne 0) { & npm install --no-audit --no-fund }
+    if (Test-Path "package-lock.json") {
+        & npm ci --no-audit --no-fund
+    } else {
+        & npm install --no-audit --no-fund
+    }
+    if ($LASTEXITCODE -ne 0) { throw "npm install failed." }
     & npm run build
     if ($LASTEXITCODE -ne 0) { throw "Build failed." }
 } finally {
