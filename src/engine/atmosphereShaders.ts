@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { LightingPreset } from '../types/engine';
+import type { AtmosphereOverride, LightingPreset } from '../types/engine';
 
 export interface SkyPalette {
   zenith: string;
@@ -169,11 +169,12 @@ void main() {
     float cirrus = smoothstep(0.56, 0.88, fbmClouds(cirrusUv * 1.4));
     sky = mix(sky, mix(uCloudShadow, uCloudLit, 0.78), cirrus * 0.28 * smoothstep(0.02, 0.28, h));
 
-    // Primary volumetric cumulus layer
+    // Primary volumetric cumulus layer (scales cleanly to full overcast deck above 0.75)
     vec2 cloudUv = dir.xz / (h + 0.19) * 1.35 + vec2(uTime * 0.012, uTime * 0.006);
     float n = fbmClouds(cloudUv);
     float detail = fbmClouds(cloudUv * 2.6 - vec2(uTime * 0.008, 0.0));
-    float density = smoothstep(0.54 - uCloudAmount * 0.28, 0.86, n * 0.78 + detail * 0.28);
+    float lowThresh = max(0.06, 0.56 - uCloudAmount * 0.52);
+    float density = smoothstep(lowThresh, 0.88 - min(0.24, uCloudAmount * 0.2), n * 0.78 + detail * 0.28);
 
     // Self-shadowing along sun vector
     vec2 sunStep = sunDir.xz / max(0.25, sunDir.y + 0.25) * 0.16;
@@ -184,8 +185,9 @@ void main() {
     vec3 cCol = mix(uCloudShadow, uCloudLit, shade);
     cCol += uSunColor * silverLining * uSunIntensity * 0.46;
 
-    float fadeHorizon = smoothstep(0.01, 0.22, h);
-    sky = mix(sky, cCol, density * fadeHorizon * 0.86);
+    float fadeHorizon = smoothstep(0.01, 0.20, h);
+    float cloudOpacity = clamp(0.86 + max(0.0, uCloudAmount - 0.65) * 0.45, 0.0, 0.98);
+    sky = mix(sky, cCol, density * fadeHorizon * cloudOpacity);
   }
 
   // Stars at dusk / night / reactor
@@ -227,19 +229,20 @@ export function createAtmosphericSkyDome(
 export function updateSkyDomePalette(
   mat: THREE.ShaderMaterial,
   preset: LightingPreset,
-  sunDir: THREE.Vector3
+  sunDir: THREE.Vector3,
+  override?: AtmosphereOverride | null
 ) {
   const pal = SKY_PALETTES[preset];
-  mat.uniforms.uZenith.value.set(pal.zenith);
-  mat.uniforms.uHorizon.value.set(pal.horizon);
-  mat.uniforms.uGround.value.set(pal.ground);
-  mat.uniforms.uSunColor.value.set(pal.sunColor);
-  mat.uniforms.uCloudLit.value.set(pal.cloudLit);
-  mat.uniforms.uCloudShadow.value.set(pal.cloudShadow);
+  mat.uniforms.uZenith.value.set(override?.skyZenith ?? pal.zenith);
+  mat.uniforms.uHorizon.value.set(override?.skyHorizon ?? pal.horizon);
+  mat.uniforms.uGround.value.set(override?.groundColor ?? pal.ground);
+  mat.uniforms.uSunColor.value.set(override?.sunColor ?? pal.sunColor);
+  mat.uniforms.uCloudLit.value.set(override?.cloudLit ?? pal.cloudLit);
+  mat.uniforms.uCloudShadow.value.set(override?.cloudShadow ?? pal.cloudShadow);
   mat.uniforms.uSunDir.value.copy(sunDir).normalize();
-  mat.uniforms.uCloudAmount.value = pal.cloudAmount;
-  mat.uniforms.uStarIntensity.value = pal.starIntensity;
-  mat.uniforms.uSunIntensity.value = pal.sunIntensity;
+  mat.uniforms.uCloudAmount.value = override?.cloudAmount ?? pal.cloudAmount;
+  mat.uniforms.uStarIntensity.value = override?.starIntensity ?? pal.starIntensity;
+  mat.uniforms.uSunIntensity.value = override?.sunIntensity ?? pal.sunIntensity;
 }
 
 const WATER_VERT = /* glsl */ `

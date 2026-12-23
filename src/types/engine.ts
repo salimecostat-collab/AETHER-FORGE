@@ -36,6 +36,24 @@ export type PrimitiveType =
   | 'point_light'
   | 'directional_light'
   | 'spot_light'
+  | 'arch_room'
+  | 'sofa_modern'
+  | 'armchair'
+  | 'coffee_table'
+  | 'floor_lamp'
+  | 'bookshelf_stack'
+  | 'rug_area'
+  | 'wall_frame'
+  | 'pcg_volume'
+  | 'pcg_city_districts'
+  | 'pcg_city_lots'
+  | 'pcg_city_extrude'
+  | 'pcg_city_buildings'
+  | 'pcg_highway_spline'
+  | 'pcg_forest_scatter'
+  | 'warning_lamp_prop'
+  | 'niagara_steam_vent'
+  | 'street_hazard_zone'
   | 'imported_model';
 
 export interface Vec3 {
@@ -125,10 +143,33 @@ export interface SceneBookmark {
   showGrid: boolean;
 }
 
+export interface AtmosphereOverride {
+  label?: string;
+  skyZenith?: string;
+  skyHorizon?: string;
+  groundColor?: string;
+  sunColor?: string;
+  cloudLit?: string;
+  cloudShadow?: string;
+  cloudAmount?: number;
+  sunIntensity?: number;
+  starIntensity?: number;
+  fogColor?: string;
+  fogDensity?: number;
+  sunElevation?: number;
+  sunAzimuth?: number;
+  keyColor?: string;
+  keyInt?: number;
+  hemiSky?: string;
+  hemiGround?: string;
+  exposure?: number;
+}
+
 export interface EngineSceneData {
   version: string;
   name: string;
   lightingPreset: LightingPreset;
+  atmosphereOverride?: AtmosphereOverride | null;
   showGrid: boolean;
   showAxes: boolean;
   fogDensity: number;
@@ -219,8 +260,10 @@ export interface AiAgentSpec {
 export interface SceneProposal {
   title: string;
   summary: string;
+  sceneName?: string;
   lightingPreset?: LightingPreset;
   spawnObjects?: Array<{
+    id?: string;
     name: string;
     type: PrimitiveType;
     position: Vec3;
@@ -231,8 +274,19 @@ export interface SceneProposal {
     metalness?: number;
     emissive?: string;
     emissiveIntensity?: number;
+    tags?: string[];
   }>;
+  updateObjects?: Array<{
+    id?: string;
+    nameMatch?: string;
+    position?: Vec3;
+    rotation?: Vec3;
+    scale?: Vec3;
+    tags?: string[];
+  }>;
+  removeObjectIds?: string[];
   terrainPatch?: Partial<TerrainConfig>;
+  atmospherePatch?: AtmosphereOverride | null;
   materialUpdate?: {
     targetNameOrSelected?: string;
     color?: string;

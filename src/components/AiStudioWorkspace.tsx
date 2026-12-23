@@ -15,6 +15,7 @@ import type { AiAgentSpec, AiMessage, EngineSceneData, EngineStats, SceneProposa
 import { ALL_22_AI_AGENTS } from '../engine/toolchainData';
 import { AetherDirectorPanel } from './AetherDirectorPanel';
 import { McpCliHubPanel } from './McpCliHubPanel';
+import { PcgAgentConsolePanel } from './PcgAgentConsolePanel';
 
 interface AiStudioWorkspaceProps {
   sceneData: EngineSceneData;
@@ -27,6 +28,11 @@ interface AiStudioWorkspaceProps {
   onOpenQa?: () => void;
   onOpenPublish?: () => void;
   onPollMcpProposals?: () => Promise<void>;
+  onLoadLivingRoomScenario?: () => void;
+  onLoadCitySampleScenario?: () => void;
+  onLoadStreetHazardScenario?: () => void;
+  onOpenShaders?: () => void;
+  onOpenBlueprints?: () => void;
   previewSlot: React.ReactNode;
 }
 
@@ -44,9 +50,14 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
   onOpenQa = () => {},
   onOpenPublish = () => {},
   onPollMcpProposals,
+  onLoadLivingRoomScenario,
+  onLoadCitySampleScenario,
+  onLoadStreetHazardScenario,
+  onOpenShaders,
+  onOpenBlueprints,
   previewSlot,
 }) => {
-  const [studioMode, setStudioMode] = useState<'director' | 'agents' | 'mcp'>('director');
+  const [studioMode, setStudioMode] = useState<'director' | 'agents' | 'mcp' | 'pcg_console'>('director');
   const [customAgents, setCustomAgents] = useState<AiAgentSpec[]>(() => {
     try {
       const s = localStorage.getItem(CUSTOM_AGENTS_KEY);
@@ -241,7 +252,8 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
     <div className="flex flex-1 min-h-0 w-full bg-[#0b0e14] overflow-hidden">
       <input ref={importRef} type="file" accept=".json" onChange={importAgentsJson} className="hidden" />
 
-      {/* Left 22-Agent Rail */}
+      {/* Left 22-Agent Rail (hidden in full split-screen PCG Agent Console mode) */}
+      {studioMode !== 'pcg_console' && (
       <aside className="w-64 shrink-0 flex flex-col bg-[#111620] border-r border-[#222a3a] min-h-0">
         <div className="flex items-center justify-between px-3 h-10 border-b border-[#222a3a]">
           <span className="text-[12px] font-semibold text-[#e6edf3]">Agents ({allAgents.length})</span>
@@ -387,10 +399,11 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
           })}
         </div>
       </aside>
+      )}
 
-      {/* Center Panel: Aether Core Director OR 22 Specialist Agents */}
+      {/* Center Panel: Aether Core Director, Specialist Agents, MCP Hub, OR Split PCG Agent Console */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 border-r border-[#1e273a]">
-        <div className="flex items-center justify-between gap-2 px-4 h-11 bg-[#0d111a] border-b border-[#1e273a] shrink-0">
+        <div className="flex items-center justify-between gap-2 px-4 h-11 bg-[#0d111a] border-b border-[#1e273a] shrink-0 overflow-x-auto">
           <div className="flex items-center gap-1 p-0.5 bg-[#07090f] border border-[#1e273a] rounded-md">
             <button
               onClick={() => setStudioMode('director')}
@@ -422,13 +435,40 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
             >
               MCP & CLI Hub
             </button>
+            <button
+              onClick={() => setStudioMode('pcg_console')}
+              className={`px-3 py-1 text-[11.5px] font-medium rounded whitespace-nowrap cursor-pointer ${
+                studioMode === 'pcg_console'
+                  ? 'bg-amber-500/20 text-amber-200'
+                  : 'text-[#8b98b2] hover:text-[#eef2f8]'
+              }`}
+            >
+              PCG Agent Console
+            </button>
           </div>
           <span className="text-[11px] text-[#7c8aa0] whitespace-nowrap shrink-0 tabular-nums">
             {stats.objectCount} entities · {sceneData.lightingPreset}
           </span>
         </div>
 
-        {studioMode === 'director' ? (
+        {studioMode === 'pcg_console' ? (
+          <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+            <div className="flex-1 flex flex-col min-w-0 min-h-[280px] border-b lg:border-b-0 lg:border-r border-[#1e273a]">
+              {previewSlot}
+            </div>
+            <div className="w-full lg:w-[44%] lg:max-w-[560px] flex flex-col min-h-0">
+              <PcgAgentConsolePanel
+                sceneData={sceneData}
+                onLoadLivingRoomScenario={onLoadLivingRoomScenario}
+                onLoadCitySampleScenario={onLoadCitySampleScenario}
+                onLoadStreetHazardScenario={onLoadStreetHazardScenario}
+                onOpenShaders={onOpenShaders}
+                onOpenBlueprints={onOpenBlueprints}
+                onPollMcpProposals={onPollMcpProposals}
+              />
+            </div>
+          </div>
+        ) : studioMode === 'director' ? (
           <AetherDirectorPanel
             sceneData={sceneData}
             stats={stats}
@@ -607,7 +647,9 @@ export const AiStudioWorkspace: React.FC<AiStudioWorkspaceProps> = ({
         )}
       </div>
 
-      <div className="hidden lg:flex w-[38%] max-w-[520px] flex-col min-h-0">{previewSlot}</div>
+      {studioMode !== 'pcg_console' && (
+        <div className="hidden lg:flex w-[38%] max-w-[520px] flex-col min-h-0">{previewSlot}</div>
+      )}
     </div>
   );
 };

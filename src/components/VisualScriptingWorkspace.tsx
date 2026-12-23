@@ -172,6 +172,29 @@ const WORKFLOW_PRESETS: BlueprintWorkflow[] = [
       { id: 'ce4', from: 'c3', to: 'c5' },
     ],
   },
+  {
+    id: 'proximity_fx_control',
+    name: 'BP_ProximityControl (FX)',
+    category: 'VFX Proximity',
+    summary: '3-lane EventGraph: OuterSphere BeginOverlap/EndOverlap gates & Tick Distance MapRangeClamped driving NS_SteamVent Intensity and M_WarningLamp Pulse.',
+    nodes: [
+      { id: 'px1', kind: 'event', title: 'BeginOverlap (Outer)', detail: 'Other == PlayerPawn', x: 24, y: 42, codeLine: 'if overlap_outer.entered(player_pawn) {' },
+      { id: 'px2', kind: 'action', title: 'Activate NS_SteamVent', detail: 'Enable steam & pulse', x: 256, y: 42, codeLine: 'niagara.activate("NS_SteamVent"); lamp.set_active(true);' },
+      { id: 'px3', kind: 'event', title: 'On Tick (Distance)', detail: 'GetPlayerPawn->Dist', x: 24, y: 176, codeLine: 'let dist = player_pos.distance(transform.position);' },
+      { id: 'px4', kind: 'condition', title: 'MapRangeClamped', detail: 'Inner 2.6m -> Outer 6.2m', x: 256, y: 176, codeLine: 'let danger = ((6.2 - dist) / (6.2 - 2.6)).clamp(0.0, 1.0);' },
+      { id: 'px5', kind: 'action', title: 'Set Niagara Intensity', detail: 'Steam <=0.78 -> Fire >=0.85', x: 488, y: 120, codeLine: 'niagara.set_float("Intensity", 0.35 + danger * 0.65);' },
+      { id: 'px6', kind: 'action', title: 'Set Lamp Pulse & HUD', detail: 'DANGER % LED Overlay', x: 488, y: 232, codeLine: 'lamp.pulse_intensity = 0.4 + danger * 4.6; hud.danger_pct = danger;' },
+      { id: 'px7', kind: 'event', title: 'EndOverlap (Outer)', detail: 'Reset Intensity=0', x: 24, y: 312, codeLine: 'if overlap_outer.exited(player_pawn) {' },
+      { id: 'px8', kind: 'action', title: 'Deactivate Steam & Lamp', detail: 'Idle standby mode', x: 256, y: 312, codeLine: 'niagara.set_float("Intensity", 0.0); hud.danger_pct = 0.0; }' },
+    ],
+    edges: [
+      { id: 'pe1', from: 'px1', to: 'px2' },
+      { id: 'pe2', from: 'px3', to: 'px4' },
+      { id: 'pe3', from: 'px4', to: 'px5' },
+      { id: 'pe4', from: 'px4', to: 'px6' },
+      { id: 'pe5', from: 'px7', to: 'px8' },
+    ],
+  },
 ];
 
 interface VisualScriptingWorkspaceProps {

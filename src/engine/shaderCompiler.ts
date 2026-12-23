@@ -39,6 +39,10 @@ export function compileShaderGraph(
   const fresNode = nodes.find((n) => n.kind === 'fresnel');
   const fresPower = Number(fresNode?.params.power ?? 2.6);
 
+  const remapNode = nodes.find((n) => n.kind === 'remap');
+  const pulseSharpness = Number(remapNode?.params.sharpness ?? 3.4);
+  const pulsePhase = Number(timeNode?.params.phase ?? 0.0);
+
   const colorNodes = nodes.filter((n) => n.kind === 'color');
   const c1 = hexToRgbVec(String(colorNodes[0]?.params.color ?? '#22d3ee'));
   const c2 = hexToRgbVec(String(colorNodes[1]?.params.color ?? '#6366f1'));
@@ -264,7 +268,19 @@ void main() {
   col += chroma * mix(cA, cB, 0.6) * 1.45;
   col += studioSpec(n, v, 140.0) * 0.9;
   `
-                : `
+                : pattern === 'warning_lamp_pulse'
+                  ? `
+  // M_WarningLamp: Translucent Clear-Coat Refractive Dome + Sharp-Attack Exponential-Decay Pulse
+  float ph = fract(t * 0.85 + ${pulsePhase.toFixed(3)});
+  float decayCurve = pow(1.0 - ph, ${pulseSharpness.toFixed(2)});
+  float coreMask = smoothstep(0.18, 0.92, ndv);
+  float glassRings = 0.78 + 0.22 * sin(p.y * 42.0);
+  vec3 darkShell = cA * (0.14 + 0.18 * wrapDiff);
+  vec3 coreEmitter = mix(cA, vec3(1.0, 0.92, 0.68), decayCurve * 0.75) * (0.35 + decayCurve * 2.8) * (0.45 + coreMask * 0.85) * glassRings;
+  vec3 clearcoatSpec = studioSpec(n, v, 180.0) * 1.35 + vec3(1.0, 0.75, 0.52) * fresnel * (0.4 + decayCurve * 0.7);
+  col = darkShell + coreEmitter + clearcoatSpec;
+  `
+                  : `
   // Anisotropic iridescent titanium alloy with thin-film interference shift
   float film = fbm3(p * 3.8 + vec3(t * 0.08, 0.0, -t * 0.06));
   float phase = ndv * 5.2 + film * 2.4 + t * 0.35;

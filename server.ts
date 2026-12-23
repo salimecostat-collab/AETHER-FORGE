@@ -96,6 +96,24 @@ const VALID_PRIMITIVES = new Set([
   'point_light',
   'directional_light',
   'spot_light',
+  'arch_room',
+  'sofa_modern',
+  'armchair',
+  'coffee_table',
+  'floor_lamp',
+  'bookshelf_stack',
+  'rug_area',
+  'wall_frame',
+  'pcg_volume',
+  'pcg_city_districts',
+  'pcg_city_lots',
+  'pcg_city_extrude',
+  'pcg_city_buildings',
+  'pcg_highway_spline',
+  'pcg_forest_scatter',
+  'warning_lamp_prop',
+  'niagara_steam_vent',
+  'street_hazard_zone',
 ]);
 
 const BRIDGE_STATE_FILE = path.join(WORKSPACE_ROOT, '.aether-mcp-bridge.json');
@@ -464,6 +482,8 @@ Keep spawned coordinates grounded on the y=0 stage within x/z in [-18, 18]. Keep
     }
 
     const allSpawns = collectedProposals.flatMap((p) => p.spawnObjects ?? []);
+    const allUpdates = collectedProposals.flatMap((p) => p.updateObjects ?? []);
+    const allRemoveIds = collectedProposals.flatMap((p) => p.removeObjectIds ?? []);
     const mergedTerrainPatch = collectedProposals.reduce<Record<string, unknown>>(
       (acc, p) => (p.terrainPatch ? { ...acc, ...p.terrainPatch } : acc),
       {}
@@ -473,7 +493,11 @@ Keep spawned coordinates grounded on the y=0 stage within x/z in [-18, 18]. Keep
         ? {
             title: `OpenRouter MCP (${toolCallsExecuted.length} tool call${toolCallsExecuted.length > 1 ? 's' : ''})`,
             summary: collectedProposals.map((p) => p.summary).join(' · '),
+            sceneName: [...collectedProposals].reverse().find((p) => p.sceneName)?.sceneName,
             lightingPreset: [...collectedProposals].reverse().find((p) => p.lightingPreset)?.lightingPreset,
+            atmospherePatch: [...collectedProposals].reverse().find((p) => p.atmospherePatch !== undefined)?.atmospherePatch,
+            removeObjectIds: allRemoveIds.length > 0 ? allRemoveIds : undefined,
+            updateObjects: allUpdates.length > 0 ? allUpdates : undefined,
             spawnObjects: allSpawns.length > 0 ? allSpawns : undefined,
             terrainPatch: Object.keys(mergedTerrainPatch).length > 0 ? mergedTerrainPatch : undefined,
             materialUpdate: [...collectedProposals].reverse().find((p) => p.materialUpdate)?.materialUpdate,

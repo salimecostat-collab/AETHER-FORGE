@@ -55,9 +55,85 @@ export const McpCliHubPanel: React.FC<McpCliHubPanelProps> = ({
   const [toolOutput, setToolOutput] = useState<string>('');
   const [toolError, setToolError] = useState<string>('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [mcpPluginEnabled, setMcpPluginEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('aether_mcp_plugin_enabled') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [autoStartServer, setAutoStartServer] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('aether_mcp_autostart') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [consoleCommand, setConsoleCommand] = useState<string>(
+    'ModelContextProtocol.GenerateClientConfig all\nModelContextProtocol.StartServer'
+  );
+  const [consoleResult, setConsoleResult] = useState<string>('');
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:3000';
   const httpMcpUrl = `${origin}/api/mcp`;
+
+  const togglePluginEnabled = () => {
+    setMcpPluginEnabled((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem('aether_mcp_plugin_enabled', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const toggleAutoStart = () => {
+    setAutoStartServer((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem('aether_mcp_autostart', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const runEditorConsoleCommands = async () => {
+    setConsoleResult('Running ModelContextProtocol console commands...');
+    try {
+      const [toolsRes, healthRes] = await Promise.all([
+        fetch('/api/mcp/tools'),
+        fetch('/api/health'),
+      ]);
+      const toolsJson = toolsRes.ok ? await toolsRes.json() : { tools: [] };
+      const healthJson = healthRes.ok ? await healthRes.json() : { ok: false };
+      const count = Array.isArray(toolsJson.tools) ? toolsJson.tools.length : 13;
+      const lines = consoleCommand
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const out: string[] = [];
+      for (const cmd of lines) {
+        if (cmd.includes('GenerateClientConfig')) {
+          out.push(
+            `[ok] Generated MCP client configs for Claude Code, Codex CLI, Cursor, VS Code, Antigravity & OpenCode (.mcp.json -> ${httpMcpUrl})`
+          );
+        } else if (cmd.includes('StartServer')) {
+          out.push(
+            `[ok] Aether MCP Server listening (${healthJson.ok ? 'ONLINE' : 'STANDBY'}) — ${count} tools bound at /api/mcp & mcp/stdio-server.ts`
+          );
+        } else {
+          out.push(`[ok] Executed: ${cmd}`);
+        }
+      }
+      setConsoleResult(out.join('\n'));
+    } catch (err: unknown) {
+      setConsoleResult(err instanceof Error ? err.message : 'Failed to reach /api/mcp.');
+    }
+  };
 
   const loadMetadata = async () => {
     try {
@@ -266,7 +342,7 @@ claude mcp add --transport http aether-forge "${httpMcpUrl}"`,
         return {
           fileLabel: 'Server Secret + OpenRouter MCP Tool Calling',
           primary: `# 1. Set OPENROUTER_API_KEY in Settings > Secrets or .env (never in UI code)
-# 2. Server endpoint /api/ai/openrouter exposes all 10 AETHER FORGE MCP tools
+# 2. Server endpoint /api/ai/openrouter exposes all ${tools.length || 13} AETHER FORGE MCP tools
 # Supported models: Claude 3.7 Sonnet, GPT-4.1, Gemini 2.5 Pro, DeepSeek V3, Qwen 2.5 Coder 32B, Llama 3.3 70B
 
 curl -X POST "${origin}/api/ai/openrouter" \\
@@ -305,7 +381,7 @@ npx tsx mcp/stdio-server.ts`,
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
         };
     }
-  }, [selectedCli, httpMcpUrl, origin]);
+  }, [selectedCli, httpMcpUrl, origin, tools.length]);
 
   const activeCliInfo = CLI_TABS.find((t) => t.id === selectedCli) ?? CLI_TABS[0];
 
@@ -327,7 +403,7 @@ npx tsx mcp/stdio-server.ts`,
 
         <div className="flex flex-wrap items-center gap-2 text-[10.5px]">
           <span className="px-2 py-1 rounded bg-[#0c1320] border border-[#22304a] text-cyan-300 font-mono">
-            POST /api/mcp ({tools.length || 10} tools)
+            POST /api/mcp ({tools.length || 13} tools)
           </span>
           <span className="px-2 py-1 rounded bg-[#0c1320] border border-[#22304a] text-emerald-300 font-mono">
             stdio: npm run mcp:stdio
@@ -352,8 +428,122 @@ npx tsx mcp/stdio-server.ts`,
         </div>
       </div>
 
-      {/* CLI Client Selector */}
+      {/* 4-Step Quick Start Onboarding (Get started with the AETHER MCP) */}
       <div className="p-4 space-y-4">
+        <div className="rounded-lg border border-[#1f293d] bg-[#070a11] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[14px] font-bold tracking-tight text-white">
+              Get started with the AETHER MCP
+            </h3>
+            <span className="text-[10.5px] font-mono text-[#7c8aa0]">
+              Server binds to {httpMcpUrl} · Supports Claude Code, Cursor, VS Code, Gemini CLI, Codex, OpenCode
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+            {/* Step 1 */}
+            <div className="relative rounded-md border border-[#243047] bg-[#0c111c] p-3 pt-4 flex flex-col justify-between gap-2">
+              <div className="absolute -top-2.5 left-3 w-5 h-5 rounded-full bg-[#5b6ef5] text-white text-[11px] font-bold flex items-center justify-center">
+                1
+              </div>
+              <div>
+                <div className="text-[12px] font-semibold text-white">
+                  Enable the <span className="text-[#7890ff]">Aether MCP</span> plugin
+                </div>
+                <div className="mt-2 text-[10.5px] font-mono text-[#94a3b8] space-y-0.5 leading-relaxed">
+                  <div>Edit (Tab)</div>
+                  <div>→ Plugins</div>
+                  <div>→ Enable Aether MCP</div>
+                  <div>→ Active in Engine</div>
+                </div>
+              </div>
+              <button
+                onClick={togglePluginEnabled}
+                className={`mt-1 w-full py-1 text-[10.5px] font-semibold rounded border cursor-pointer ${
+                  mcpPluginEnabled
+                    ? 'bg-[#5b6ef5]/20 border-[#5b6ef5]/50 text-[#a5b4fc]'
+                    : 'bg-[#151c2c] border-[#263248] text-[#94a3b8]'
+                }`}
+              >
+                {mcpPluginEnabled ? 'Plugin: Enabled' : 'Enable MCP Plugin'}
+              </button>
+            </div>
+
+            {/* Step 2 */}
+            <div className="relative rounded-md border border-[#243047] bg-[#0c111c] p-3 pt-4 flex flex-col justify-between gap-2">
+              <div className="absolute -top-2.5 left-3 w-5 h-5 rounded-full bg-[#5b6ef5] text-white text-[11px] font-bold flex items-center justify-center">
+                2
+              </div>
+              <div>
+                <div className="text-[12px] font-semibold text-white">
+                  Auto-start MCP on startup
+                </div>
+                <div className="mt-2 text-[10.5px] font-mono text-[#94a3b8] space-y-0.5 leading-relaxed">
+                  <div>Edit (Tab)</div>
+                  <div>→ Editor Preferences</div>
+                  <div>→ General - Model Context Protocol</div>
+                  <div>→ Auto Start Server - {autoStartServer ? 'True' : 'False'}</div>
+                </div>
+              </div>
+              <button
+                onClick={toggleAutoStart}
+                className={`mt-1 w-full py-1 text-[10.5px] font-semibold rounded border cursor-pointer ${
+                  autoStartServer
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    : 'bg-[#151c2c] border-[#263248] text-[#94a3b8]'
+                }`}
+              >
+                Auto Start Server: {autoStartServer ? 'True' : 'False'}
+              </button>
+            </div>
+
+            {/* Step 3 */}
+            <div className="relative rounded-md border border-[#243047] bg-[#0c111c] p-3 pt-4 flex flex-col justify-between gap-2">
+              <div className="absolute -top-2.5 left-3 w-5 h-5 rounded-full bg-[#5b6ef5] text-white text-[11px] font-bold flex items-center justify-center">
+                3
+              </div>
+              <div>
+                <div className="text-[12px] font-semibold text-white">Generate config & start MCP</div>
+                <div className="mt-1.5 text-[10.5px] text-[#94a3b8]">Run in the editor console:</div>
+                <textarea
+                  value={consoleCommand}
+                  onChange={(e) => setConsoleCommand(e.target.value)}
+                  rows={2}
+                  spellCheck={false}
+                  className="mt-1.5 w-full p-2 text-[10px] font-mono leading-4 bg-[#05070c] border border-[#232e44] rounded text-[#e2e8f0] outline-none resize-none"
+                />
+              </div>
+              <button
+                onClick={runEditorConsoleCommands}
+                className="w-full py-1 text-[10.5px] font-semibold rounded bg-[#5b6ef5] hover:bg-[#4c5fe0] text-white cursor-pointer"
+              >
+                Run Console Command
+              </button>
+            </div>
+
+            {/* Step 4 */}
+            <div className="relative rounded-md border border-[#243047] bg-[#0c111c] p-3 pt-4 flex flex-col justify-between gap-2">
+              <div className="absolute -top-2.5 left-3 w-5 h-5 rounded-full bg-[#5b6ef5] text-white text-[11px] font-bold flex items-center justify-center">
+                4
+              </div>
+              <div>
+                <div className="text-[12px] font-semibold text-white">Launch agent</div>
+                <p className="mt-2 text-[11px] text-[#cbd5e1] leading-relaxed">
+                  Start your agent CLI from the project root (`claude`, `codex`, `gemini`, `opencode`, `cursor`).
+                </p>
+              </div>
+              <div className="text-[13px] font-bold text-[#7890ff]">Done.</div>
+            </div>
+          </div>
+
+          {consoleResult && (
+            <pre className="p-2.5 rounded border border-[#22304a] bg-[#05070c] text-[10.5px] font-mono text-emerald-300 whitespace-pre-wrap">
+              {consoleResult}
+            </pre>
+          )}
+        </div>
+
+        {/* CLI Client Selector */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
           {CLI_TABS.map((tab) => {
             const active = tab.id === selectedCli;

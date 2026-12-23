@@ -711,12 +711,12 @@ export const ShaderGraphWorkspace: React.FC<ShaderGraphWorkspaceProps> = ({
                     {'intensity' in node.params && (
                       <label className="block space-y-0.5">
                         <span className="text-[10px] text-[#8b949e] tabular-nums">
-                          Intensity {Number(node.params.intensity).toFixed(2)}
+                          PulseIntensity {Number(node.params.intensity).toFixed(2)}
                         </span>
                         <input
                           type="range"
                           min={0.4}
-                          max={2.4}
+                          max={3.0}
                           step={0.05}
                           value={Number(node.params.intensity)}
                           onChange={(e) =>
@@ -729,6 +729,30 @@ export const ShaderGraphWorkspace: React.FC<ShaderGraphWorkspaceProps> = ({
                             )
                           }
                           className="w-full accent-cyan-400"
+                        />
+                      </label>
+                    )}
+                    {'sharpness' in node.params && (
+                      <label className="block space-y-0.5">
+                        <span className="text-[10px] text-[#8b949e] tabular-nums">
+                          Sharpness {Number(node.params.sharpness).toFixed(1)}
+                        </span>
+                        <input
+                          type="range"
+                          min={1.0}
+                          max={8.0}
+                          step={0.2}
+                          value={Number(node.params.sharpness)}
+                          onChange={(e) =>
+                            setNodes((prev) =>
+                              prev.map((n) =>
+                                n.id === node.id
+                                  ? { ...n, params: { ...n.params, sharpness: Number(e.target.value) } }
+                                  : n
+                              )
+                            )
+                          }
+                          className="w-full accent-violet-400"
                         />
                       </label>
                     )}
@@ -768,15 +792,130 @@ export const ShaderGraphWorkspace: React.FC<ShaderGraphWorkspaceProps> = ({
           </pre>
         </aside>
       )}
-      {showCode === 'none' && selectedNode && (
-        <aside className="hidden xl:flex w-56 shrink-0 flex-col bg-[#0c111b] border-l border-[#1e273a] p-3.5 text-[12px] space-y-2">
-          <h3 className="font-semibold text-[#eef2f8]">{selectedNode.label}</h3>
-          <p className="text-[11px] text-[#8392a8]">Type: {selectedNode.kind}</p>
-          <div className="pt-2 border-t border-[#1e273a] text-[11px] text-[#9aa5b6] space-y-1 font-mono tabular-nums">
-            <p>X: {selectedNode.x}px</p>
-            <p>Y: {selectedNode.y}px</p>
-            <p>In: {selectedNode.inputs.length} · Out: {selectedNode.outputs.length}</p>
-          </div>
+      {showCode === 'none' && (selectedNode || activePreset.id === 'warning_lamp_pulse') && (
+        <aside className="hidden xl:flex w-64 shrink-0 flex-col bg-[#0c111b] border-l border-[#1e273a] p-3.5 text-[12px] space-y-3 overflow-y-auto">
+          {selectedNode ? (
+            <>
+              <div>
+                <h3 className="font-semibold text-[#eef2f8]">{selectedNode.label}</h3>
+                <p className="text-[11px] text-[#8392a8]">Node Type: {selectedNode.kind}</p>
+              </div>
+              <div className="pt-2 border-t border-[#1e273a] text-[11px] text-[#9aa5b6] space-y-1 font-mono tabular-nums">
+                <p>X: {selectedNode.x}px</p>
+                <p>Y: {selectedNode.y}px</p>
+                <p>In: {selectedNode.inputs.length} · Out: {selectedNode.outputs.length}</p>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-3">
+              <div className="border-b border-[#1e273a] pb-2">
+                <h3 className="font-semibold text-[#eef2f8]">Global Parameters</h3>
+                <p className="text-[10.5px] text-[#8392a8] mt-0.5">M_WarningLamp · Clear-Coat</p>
+              </div>
+              {(() => {
+                const timeN = nodes.find((n) => n.kind === 'time');
+                const outN = nodes.find((n) => n.kind === 'output');
+                const colN = nodes.find((n) => n.kind === 'color');
+                const remapN = nodes.find((n) => n.kind === 'remap');
+                return (
+                  <div className="space-y-2.5 text-[11px]">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                      Scalar Parameters
+                    </div>
+                    {outN && (
+                      <label className="block space-y-1">
+                        <div className="flex justify-between text-[#cbd5e1]">
+                          <span>PulseIntensity</span>
+                          <span className="font-mono tabular-nums">{Number(outN.params.intensity ?? 1.45).toFixed(2)}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.2}
+                          max={3.0}
+                          step={0.05}
+                          value={Number(outN.params.intensity ?? 1.45)}
+                          onChange={(e) =>
+                            setNodes((prev) =>
+                              prev.map((n) =>
+                                n.id === outN.id ? { ...n, params: { ...n.params, intensity: Number(e.target.value) } } : n
+                              )
+                            )
+                          }
+                          className="w-full accent-orange-400"
+                        />
+                      </label>
+                    )}
+                    {timeN && (
+                      <label className="block space-y-1">
+                        <div className="flex justify-between text-[#cbd5e1]">
+                          <span>PulsePhase</span>
+                          <span className="font-mono tabular-nums">{Number(timeN.params.speed ?? 1.0).toFixed(2)}x</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.1}
+                          max={3.0}
+                          step={0.1}
+                          value={Number(timeN.params.speed ?? 1.0)}
+                          onChange={(e) =>
+                            setNodes((prev) =>
+                              prev.map((n) =>
+                                n.id === timeN.id ? { ...n, params: { ...n.params, speed: Number(e.target.value) } } : n
+                              )
+                            )
+                          }
+                          className="w-full accent-orange-400"
+                        />
+                      </label>
+                    )}
+                    {remapN && (
+                      <label className="block space-y-1">
+                        <div className="flex justify-between text-[#cbd5e1]">
+                          <span>DecaySharpness</span>
+                          <span className="font-mono tabular-nums">{Number(remapN.params.sharpness ?? 3.4).toFixed(1)}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={1.0}
+                          max={8.0}
+                          step={0.2}
+                          value={Number(remapN.params.sharpness ?? 3.4)}
+                          onChange={(e) =>
+                            setNodes((prev) =>
+                              prev.map((n) =>
+                                n.id === remapN.id ? { ...n, params: { ...n.params, sharpness: Number(e.target.value) } } : n
+                              )
+                            )
+                          }
+                          className="w-full accent-violet-400"
+                        />
+                      </label>
+                    )}
+                    <div className="pt-2 border-t border-[#1e273a] text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                      Vector Parameter
+                    </div>
+                    {colN && (
+                      <label className="flex items-center justify-between text-[#cbd5e1]">
+                        <span>GlowColor</span>
+                        <input
+                          type="color"
+                          value={String(colN.params.color ?? '#ff5100')}
+                          onChange={(e) =>
+                            setNodes((prev) =>
+                              prev.map((n) =>
+                                n.id === colN.id ? { ...n, params: { ...n.params, color: e.target.value } } : n
+                              )
+                            )
+                          }
+                          className="w-8 h-6 bg-transparent border-0 cursor-pointer"
+                        />
+                      </label>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
         </aside>
       )}
     </div>

@@ -287,6 +287,9 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
   const [fxChromatic, setFxChromatic] = useState<number>(0.0012);
   const [fxGrain, setFxGrain] = useState<number>(0.012);
   const [fxVignette, setFxVignette] = useState<boolean>(true);
+  const [simWalkerDist, setSimWalkerDist] = useState<number>(4.2);
+  const [simAutoWalk, setSimAutoWalk] = useState<boolean>(true);
+  const [simDangerPct, setSimDangerPct] = useState<number>(42);
   const [axisVectors, setAxisVectors] = useState<{
     x: [number, number];
     y: [number, number];
@@ -340,6 +343,10 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
   transformModeRef.current = transformMode;
   const viewModeRef = useRef(viewMode);
   viewModeRef.current = viewMode;
+  const simWalkerDistRef = useRef(simWalkerDist);
+  simWalkerDistRef.current = simWalkerDist;
+  const simAutoWalkRef = useRef(simAutoWalk);
+  simAutoWalkRef.current = simAutoWalk;
   const camGoalRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
 
   // Imperative handles stored inside ref
@@ -391,12 +398,15 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
   const computeSunDir = () => {
     const sd = sceneDataRef.current;
     const cfg = LIGHTING_CONFIGS[sd.lightingPreset];
-    if (sd.terrain.enabled) {
-      const elev = THREE.MathUtils.degToRad(fxRef.current.sunElev || sd.terrain.sunElevation);
-      const az = THREE.MathUtils.degToRad(sd.terrain.sunAzimuth);
+    const ov = sd.atmosphereOverride;
+    if (ov?.sunElevation !== undefined || ov?.sunAzimuth !== undefined || sd.terrain.enabled) {
+      const elevDeg = ov?.sunElevation ?? (sd.terrain.enabled ? fxRef.current.sunElev || sd.terrain.sunElevation : 28);
+      const azDeg = ov?.sunAzimuth ?? sd.terrain.sunAzimuth ?? 138;
+      const elev = THREE.MathUtils.degToRad(elevDeg);
+      const az = THREE.MathUtils.degToRad(azDeg);
       return new THREE.Vector3(
         Math.cos(elev) * Math.sin(az),
-        Math.max(0.14, Math.sin(elev)),
+        Math.max(0.10, Math.sin(elev)),
         Math.cos(elev) * Math.cos(az)
       ).normalize();
     }
@@ -475,15 +485,17 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
     const sd = sceneDataRef.current;
     const cfg = LIGHTING_CONFIGS[sd.lightingPreset];
     const pal = SKY_PALETTES[sd.lightingPreset];
+    const ov = sd.atmosphereOverride;
     const sunDir = computeSunDir();
 
-    eng.scene.background = new THREE.Color(cfg.bg);
+    eng.scene.background = new THREE.Color(ov?.skyHorizon ?? cfg.bg);
     const fogFactor = (sd.terrain.weather === 'mist' ? 2.1 : 1.0) * fxRef.current.fogScale;
-    const density = Math.max(0, cfg.fogDensity * fogFactor);
-    eng.scene.fog = new THREE.FogExp2(cfg.fog, density);
+    const baseFog = ov?.fogDensity ?? cfg.fogDensity;
+    const density = Math.max(0, baseFog * fogFactor);
+    eng.scene.fog = new THREE.FogExp2(ov?.fogColor ?? cfg.fog, density);
 
-    eng.hemiLight.color.set(cfg.hemiSky);
-    eng.hemiLight.groundColor.set(cfg.hemiGround);
+    eng.hemiLight.color.set(ov?.hemiSky ?? cfg.hemiSky);
+    eng.hemiLight.groundColor.set(ov?.hemiGround ?? cfg.hemiGround);
     eng.hemiLight.intensity = cfg.hemiInt;
     eng.hangarGroup.visible = !sd.terrain.enabled;
     if (eng.planarReflector) {
@@ -496,9 +508,9 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
     );
     motesMat.opacity = sd.lightingPreset === 'studio' ? 0.16 : 0.56;
 
-    eng.keyLight.color.set(cfg.keyColor);
-    eng.keyLight.intensity = cfg.keyInt;
-    if (sd.terrain.enabled) {
+    eng.keyLight.color.set(ov?.keyColor ?? cfg.keyColor);
+    eng.keyLight.intensity = ov?.keyInt ?? cfg.keyInt;
+    if (sd.terrain.enabled || ov?.sunElevation !== undefined) {
       eng.keyLight.position.copy(sunDir).multiplyScalar(56);
     } else {
       eng.keyLight.position.set(...cfg.keyPos);
@@ -506,17 +518,17 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
 
     eng.rimLight.color.set(cfg.rimColor);
     eng.rimLight.intensity = cfg.rimInt;
-    eng.renderer.toneMappingExposure = fxRef.current.exposure || sd.exposure || cfg.exposure;
+    eng.renderer.toneMappingExposure = ov?.exposure ?? (fxRef.current.exposure || sd.exposure || cfg.exposure);
     eng.gridHelper.visible = sd.showGrid && !sd.terrain.enabled;
     eng.axesHelper.visible = sd.showAxes;
 
-    updateSkyDomePalette(eng.skyMat, sd.lightingPreset, sunDir);
+    updateSkyDomePalette(eng.skyMat, sd.lightingPreset, sunDir, ov);
     if (eng.waterMat) {
       eng.waterMat.uniforms.uSunDir.value.copy(sunDir);
-      eng.waterMat.uniforms.uSkyHorizon.value.set(pal.horizon);
-      eng.waterMat.uniforms.uSkyZenith.value.set(pal.zenith);
-      eng.waterMat.uniforms.uSunColor.value.set(pal.sunColor);
-      eng.waterMat.uniforms.uFogColor.value.set(cfg.fog);
+      eng.waterMat.uniforms.uSkyHorizon.value.set(ov?.skyHorizon ?? pal.horizon);
+      eng.waterMat.uniforms.uSkyZenith.value.set(ov?.skyZenith ?? pal.zenith);
+      eng.waterMat.uniforms.uSunColor.value.set(ov?.sunColor ?? pal.sunColor);
+      eng.waterMat.uniforms.uFogColor.value.set(ov?.fogColor ?? cfg.fog);
       eng.waterMat.uniforms.uFogDensity.value = density;
       eng.waterMat.uniforms.uWaveScale.value = fxRef.current.waveScale;
     }
@@ -553,9 +565,22 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
       }
     }
 
-    // Add or update objects
+    // Add or update objects (rebuild procedural PCG/VFX nodes automatically if structural tags changed)
     for (const obj of objects) {
       let group = eng.objectMap.get(obj.id);
+      const isProceduralRebuildable =
+        obj.type.startsWith('pcg_') ||
+        obj.type === 'niagara_steam_vent' ||
+        obj.type === 'warning_lamp_prop' ||
+        obj.type === 'street_hazard_zone';
+      const nextTagSig = obj.tags.join('|');
+      if (group && isProceduralRebuildable && group.userData.buildTagSig !== nextTagSig) {
+        if (eng.transformControls.object === group) eng.transformControls.detach();
+        eng.scene.remove(group);
+        eng.objectMap.delete(obj.id);
+        group = undefined;
+      }
+
       if (!group) {
         if (obj.type === 'imported_model' && obj.modelUrl) {
           if (!eng.loadingModels.has(obj.id)) {
@@ -986,6 +1011,110 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
         attr.needsUpdate = true;
       }
 
+      // Proximity Simulation + Warning Lamp Pulse + Steam-to-Fire Niagara FX
+      const hasHazardZone = sceneDataRef.current.objects.some((o) => o.type === 'street_hazard_zone');
+      const liveDist =
+        hasHazardZone && simAutoWalkRef.current
+          ? 1.6 + (0.5 + 0.5 * Math.sin(elapsed * 0.55)) * 5.2
+          : simWalkerDistRef.current;
+      const clampedAlpha = THREE.MathUtils.clamp(1.0 - (liveDist - 2.6) / (6.2 - 2.6), 0.0, 1.0);
+      const nextDangerPct = Math.round(clampedAlpha * 100);
+      if (hasHazardZone && Math.round(elapsed * 12) % 3 === 0) {
+        setSimDangerPct((prev) => (prev === nextDangerPct ? prev : nextDangerPct));
+        if (simAutoWalkRef.current) {
+          setSimWalkerDist(Number(liveDist.toFixed(1)));
+        }
+      }
+
+      for (const obj of sceneDataRef.current.objects) {
+        const grp = eng.objectMap.get(obj.id);
+        if (!grp) continue;
+
+        if (obj.type === 'street_hazard_zone') {
+          const walker = grp.getObjectByName('hazard_walker');
+          if (walker) {
+            walker.position.z = -0.8 + liveDist;
+            walker.position.y = Math.abs(Math.sin(elapsed * 4.2)) * (simAutoWalkRef.current ? 0.06 : 0.0);
+          }
+          const innerRing = grp.getObjectByName('inner_trigger_ring') as THREE.Mesh | undefined;
+          if (innerRing?.material) {
+            (innerRing.material as THREE.MeshBasicMaterial).color.set(
+              clampedAlpha >= 0.85 ? '#ef4444' : clampedAlpha > 0.15 ? '#f59e0b' : '#38bdf8'
+            );
+          }
+        }
+
+        if (obj.type === 'warning_lamp_prop') {
+          // Sharp-attack exponential-decay pulse: pow(1 - fract(phase), sharpness) * intensity
+          const rate = 0.8 + clampedAlpha * 1.9;
+          const phase = (elapsed * rate) % 1.0;
+          const sharpness = 3.2;
+          const curve = Math.pow(1.0 - phase, sharpness);
+          const pulseIntensity = (0.4 + clampedAlpha * 4.6) * curve + 0.25;
+          const bulb = grp.getObjectByName('warning_lamp_bulb') as THREE.Mesh | undefined;
+          const dome = grp.getObjectByName('warning_lamp_dome') as THREE.Mesh | undefined;
+          const light = grp.getObjectByName('warning_lamp_light') as THREE.PointLight | undefined;
+          if (bulb?.material) {
+            (bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = pulseIntensity * 1.4;
+          }
+          if (dome?.material) {
+            (dome.material as THREE.MeshPhysicalMaterial).emissiveIntensity = pulseIntensity * 0.45;
+          }
+          if (light) {
+            light.intensity = pulseIntensity * 3.8;
+          }
+        }
+
+        if (obj.type === 'niagara_steam_vent') {
+          const tagIntensity = Number(obj.tags.find((t) => t.startsWith('intensity:'))?.slice(10));
+          const ventIntensity = Number.isFinite(tagIntensity)
+            ? tagIntensity
+            : hasHazardZone
+              ? 0.35 + clampedAlpha * 0.65
+              : 0.65;
+          const fireBlend = THREE.MathUtils.smoothstep(ventIntensity, 0.78, 0.92);
+
+          const steamGrp = grp.getObjectByName('steam_plume_group');
+          if (steamGrp) {
+            steamGrp.children.forEach((c) => {
+              const mesh = c as THREE.Mesh;
+              const seed = Number(mesh.userData.seed ?? 0);
+              const cycle = ((elapsed * (0.48 + ventIntensity * 0.35) + seed / 20) % 1.0);
+              mesh.position.y = 0.35 + cycle * (3.2 + ventIntensity * 1.6);
+              mesh.position.x = Math.sin(elapsed * 2.1 + seed * 1.7) * (0.12 + cycle * 0.45);
+              mesh.position.z = Math.cos(elapsed * 1.8 + seed * 1.3) * (0.12 + cycle * 0.45);
+              const sc = 0.55 + cycle * 1.65;
+              mesh.scale.setScalar(sc);
+              const mat = mesh.material as THREE.MeshStandardMaterial;
+              mat.opacity = Math.sin(cycle * Math.PI) * (0.42 - fireBlend * 0.24);
+              mat.color.set(fireBlend > 0.5 ? '#78716c' : '#e2e8f0');
+            });
+          }
+
+          const fireGrp = grp.getObjectByName('fire_plume_group');
+          if (fireGrp) {
+            fireGrp.visible = fireBlend > 0.02;
+            fireGrp.children.forEach((c) => {
+              const mesh = c as THREE.Mesh;
+              const seed = Number(mesh.userData.seed ?? 0);
+              const cycle = ((elapsed * 1.65 + seed / 16) % 1.0);
+              mesh.position.y = 0.42 + cycle * (2.4 * fireBlend);
+              mesh.position.x = Math.sin(elapsed * 6.5 + seed * 2.3) * 0.14 * (1 - cycle * 0.4);
+              mesh.position.z = Math.cos(elapsed * 5.8 + seed * 1.9) * 0.14 * (1 - cycle * 0.4);
+              const fScale = fireBlend * (1.25 - cycle * 0.85);
+              mesh.scale.set(fScale, fScale * 1.5, fScale);
+              const fMat = mesh.material as THREE.MeshBasicMaterial;
+              fMat.opacity = fireBlend * Math.sin(cycle * Math.PI) * 0.92;
+            });
+          }
+
+          const ventLight = grp.getObjectByName('vent_fire_light') as THREE.PointLight | undefined;
+          if (ventLight) {
+            ventLight.intensity = fireBlend * (16 + Math.sin(elapsed * 22) * 3.5);
+          }
+        }
+      }
+
       if (isPlayingRef.current) {
         for (const obj of sceneDataRef.current.objects) {
           const grp = eng.objectMap.get(obj.id);
@@ -1122,8 +1251,15 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
         const done = () => {
           renderBusy = false;
           const eng = engineRef.current;
+          const hasLiveFx = sceneDataRef.current.objects.some(
+            (o) =>
+              o.type === 'niagara_steam_vent' ||
+              o.type === 'warning_lamp_prop' ||
+              o.type === 'street_hazard_zone'
+          );
           const needsLoop =
             isPlayingRef.current ||
+            hasLiveFx ||
             Boolean(camGoalRef.current) ||
             Boolean(eng && !eng.isSoftwareGl && turntableRef.current) ||
             Boolean(eng && (eng.shaderMaterials.size > 0 || (eng.waterMat && !eng.isSoftwareGl)));
@@ -1719,15 +1855,93 @@ export const Viewport3D = React.forwardRef<Viewport3DHandle, Viewport3DProps>(fu
           />
         )}
 
-        {/* Perspective label */}
+        {/* Perspective label + Dynamic Atmosphere Badge */}
         <div className="pointer-events-none absolute top-2.5 left-3 flex items-center gap-2 text-[11px] font-medium text-[#e2e8f0] bg-[#0a0f18]/88 border border-[#24324a] px-2.5 py-1 rounded">
           <Camera className="w-3 h-3 text-cyan-400" />
           <span>Perspective</span>
           <span className="text-[#52627a]">·</span>
           <span className="text-[#94a3b8]">{sceneData.name}</span>
+          {sceneData.atmosphereOverride?.label && (
+            <>
+              <span className="text-[#52627a]">·</span>
+              <span className="text-amber-300 font-medium">{sceneData.atmosphereOverride.label}</span>
+            </>
+          )}
           <span className="text-[#52627a]">·</span>
           <span className="font-mono text-[10px] text-cyan-300 uppercase">{viewMode}</span>
         </div>
+
+        {/* Live Proximity Simulation HUD & LED DANGER Matrix (BP_ProximityControl) */}
+        {sceneData.objects.some((o) => o.type === 'street_hazard_zone' || o.type === 'niagara_steam_vent') && (
+          <div className="absolute top-11 left-3 z-10 flex flex-col gap-1.5 max-w-[260px]">
+            <div className="bg-[#090d14]/95 border-2 border-[#2a3345] rounded-md px-3 py-2 shadow-2xl">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="text-[9.5px] font-mono uppercase tracking-wider text-slate-400">
+                  BP_ProximityControl
+                </span>
+                <span
+                  className={`font-mono text-[10px] tabular-nums font-semibold ${
+                    simDangerPct >= 80 ? 'text-red-400' : simDangerPct >= 35 ? 'text-amber-400' : 'text-cyan-400'
+                  }`}
+                >
+                  {simWalkerDist.toFixed(1)}m
+                </span>
+              </div>
+              <div
+                className="flex items-center justify-center gap-2 px-2.5 py-1.5 rounded bg-[#05070b] border border-[#1e293b] font-mono text-[14px] font-black tracking-[0.14em] tabular-nums"
+                style={{
+                  color: simDangerPct >= 80 ? '#ff3b1f' : simDangerPct >= 35 ? '#ff951c' : '#38bdf8',
+                  textShadow:
+                    simDangerPct >= 80
+                      ? '0 0 10px rgba(255,59,31,0.75)'
+                      : simDangerPct >= 35
+                        ? '0 0 8px rgba(255,149,28,0.55)'
+                        : '0 0 6px rgba(56,189,248,0.45)',
+                }}
+              >
+                <span>▲</span>
+                <span>DANGER {String(simDangerPct).padStart(3, ' ')}%</span>
+                <span>▲</span>
+              </div>
+              <div className="mt-2 space-y-1">
+                <div className="flex items-center justify-between text-[10px] text-slate-400">
+                  <span>Walker Proximity</span>
+                  <button
+                    type="button"
+                    onClick={() => setSimAutoWalk((v) => !v)}
+                    className={`px-1.5 py-0.5 rounded text-[9.5px] border cursor-pointer ${
+                      simAutoWalk
+                        ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/40'
+                        : 'bg-[#121927] text-slate-300 border-[#26334a]'
+                    }`}
+                  >
+                    {simAutoWalk ? 'Auto Patrol' : 'Manual'}
+                  </button>
+                </div>
+                <input
+                  type="range"
+                  min={1.4}
+                  max={6.8}
+                  step={0.1}
+                  value={simWalkerDist}
+                  onChange={(e) => {
+                    setSimAutoWalk(false);
+                    const nextD = Number(e.target.value);
+                    setSimWalkerDist(nextD);
+                    const a = THREE.MathUtils.clamp(1 - (nextD - 2.6) / (6.2 - 2.6), 0, 1);
+                    setSimDangerPct(Math.round(a * 100));
+                  }}
+                  className="w-full accent-orange-500 cursor-pointer"
+                  aria-label="Walker proximity distance to NS_SteamVent"
+                />
+                <div className="flex justify-between text-[9px] font-mono text-slate-500">
+                  <span>Inner (Fire)</span>
+                  <span>Outer (Steam)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* In-Editor Quick Scenarios Drawer (solid obsidian, zero backdrop-blur) */}
         {showScenariosMenu && scenarios && onLoadScenario && !compact && (

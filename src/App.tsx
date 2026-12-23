@@ -718,16 +718,41 @@ export default function App() {
   const handleApplyAiProposal = useCallback(
     (proposal: SceneProposal) => {
       commitScene((prev) => {
-        const nextObjects = [...prev.objects];
+        const removeSet = new Set(proposal.removeObjectIds ?? []);
+        let nextObjects = prev.objects.filter((o) => !removeSet.has(o.id));
+
+        if (proposal.updateObjects && proposal.updateObjects.length > 0) {
+          nextObjects = nextObjects.map((obj) => {
+            const match = proposal.updateObjects!.find(
+              (u) =>
+                (u.id && u.id === obj.id) ||
+                (u.nameMatch && obj.name.toLowerCase().includes(u.nameMatch.toLowerCase()))
+            );
+            if (!match) return obj;
+            return {
+              ...obj,
+              position: match.position ?? obj.position,
+              rotation: match.rotation ?? obj.rotation,
+              scale: match.scale ?? obj.scale,
+              ...(match.tags ? { tags: match.tags } : {}),
+            };
+          });
+        }
+
         if (proposal.spawnObjects) {
           for (const sp of proposal.spawnObjects) {
+            if (sp.id) {
+              nextObjects = nextObjects.filter((o) => o.id !== sp.id);
+            }
             nextObjects.push(
               createDefaultSceneObject({
+                ...(sp.id ? { id: sp.id } : {}),
                 name: sp.name,
                 type: sp.type,
                 position: sp.position,
                 rotation: sp.rotation ?? { x: 0, y: 0, z: 0 },
                 scale: sp.scale ?? { x: 1, y: 1, z: 1 },
+                tags: sp.tags ?? [],
                 material: {
                   color: sp.color ?? '#94a3b8',
                   roughness: sp.roughness ?? 0.45,
@@ -735,7 +760,7 @@ export default function App() {
                   emissive: sp.emissive ?? '#000000',
                   emissiveIntensity: sp.emissiveIntensity ?? 0,
                   clearcoat: 0,
-                  opacity: 1,
+                  opacity: sp.type === 'pcg_volume' ? 0.25 : 1,
                   wireframe: false,
                 },
                 light: sp.type.includes('light')
@@ -769,7 +794,14 @@ export default function App() {
         }
         return {
           ...prev,
+          name: proposal.sceneName ?? prev.name,
           lightingPreset: proposal.lightingPreset ?? prev.lightingPreset,
+          atmosphereOverride:
+            proposal.atmospherePatch === null
+              ? null
+              : proposal.atmospherePatch
+                ? { ...(prev.atmosphereOverride ?? {}), ...proposal.atmospherePatch }
+                : prev.atmosphereOverride,
           terrain: proposal.terrainPatch ? { ...prev.terrain, ...proposal.terrainPatch } : prev.terrain,
           objects: nextObjects,
         };
@@ -819,6 +851,7 @@ export default function App() {
             position: o.position,
             scale: o.scale,
             visible: o.visible,
+            tags: o.tags,
           })),
         }),
       }).catch(() => {});
@@ -988,7 +1021,9 @@ export default function App() {
       onToggleSnap={() => setSnapEnabled((v) => !v)}
       onToggleGrid={() => setSceneData((p) => ({ ...p, showGrid: !p.showGrid }))}
       onToggleAxes={() => setSceneData((p) => ({ ...p, showAxes: !p.showAxes }))}
-      onLightingChange={(lightingPreset: LightingPreset) => setSceneData((p) => ({ ...p, lightingPreset }))}
+      onLightingChange={(lightingPreset: LightingPreset) =>
+        setSceneData((p) => ({ ...p, lightingPreset, atmosphereOverride: null }))
+      }
       quality={quality}
       onQualityChange={setQuality}
       isPlaying={isPlaying}
@@ -1357,6 +1392,26 @@ export default function App() {
               onOpenQa={() => setWorkspace('qa')}
               onOpenPublish={() => setWorkspace('publish')}
               onPollMcpProposals={pollMcpProposals}
+              onLoadLivingRoomScenario={() => {
+                const target =
+                  PRODUCTION_SCENARIOS.find((s) => s.id === 'scenario_living_room_pcg') ??
+                  PRODUCTION_SCENARIOS[PRODUCTION_SCENARIOS.length - 2];
+                handleLoadScenario(target);
+              }}
+              onLoadCitySampleScenario={() => {
+                const target =
+                  PRODUCTION_SCENARIOS.find((s) => s.id === 'scenario_city_sample_pcg') ??
+                  PRODUCTION_SCENARIOS[PRODUCTION_SCENARIOS.length - 1];
+                handleLoadScenario(target);
+              }}
+              onLoadStreetHazardScenario={() => {
+                const target =
+                  PRODUCTION_SCENARIOS.find((s) => s.id === 'scenario_street_hazard_mcp') ??
+                  PRODUCTION_SCENARIOS[PRODUCTION_SCENARIOS.length - 1];
+                handleLoadScenario(target);
+              }}
+              onOpenShaders={() => setWorkspace('shaders')}
+              onOpenBlueprints={() => setWorkspace('blueprints')}
               previewSlot={renderViewport(true)}
             />
           )}
